@@ -3,3 +3,6 @@ class ClientConnectError(Exception):
 
 class DatabaseError(Exception):
     pass
+
+class EncodeError(Exception):
+    pass
