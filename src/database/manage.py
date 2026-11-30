@@ -5,11 +5,16 @@ from src.exceptions import DatabaseError
 import uuid
 from typing import Literal
 class QdrantManage(Client):
-    def __init__(self, url:str|None = None, key:str|None = None)->None:
+    def __init__(self, url:str|None = None, key:str|None = None, threshold:float=0.4,
+                 limit:int=3, field:Literal["and", "or"]="and",
+                 collection:str="rag_data", size:int=384)->None:
 
-        super().__init__(url, key)
+        super().__init__(url, key, collection, size)
 
         self.points = []
+        self.thres = threshold
+        self.limit = limit
+        self.field = field
 
 
     #Cria o objeto do point
@@ -40,6 +45,7 @@ class QdrantManage(Client):
                 logger.info("Inserting points...")
 
                 self.client.upsert(collection_name=self.collection, points=self.points)
+                self.points.clear()
 
                 logger.success("Inserted points")
 
@@ -50,8 +56,7 @@ class QdrantManage(Client):
             raise DatabaseError(error)
 
     #Cria a query
-    def query(self, vector:list,field:Literal["and", "or"]="and",limit:int=3,
-               file:str|None=None, page:int|None=None) -> list:
+    def query(self, vector:list, file:str|None=None, page:int|None=None) -> list:
 
         try: 
 
@@ -73,10 +78,11 @@ class QdrantManage(Client):
                 "or": Filter(should=conds)
             }
 
-            filter = options[field] if conds else None 
+            filter = options[self.field] if conds else None 
 
             response = self.client.query_points(collection_name=self.collection, query=vector,
-                                                limit=limit, query_filter=filter)
+                                                limit=self.limit, query_filter=filter,
+                                                score_threshold=self.thres)
 
             logger.success("Query generated")
 
