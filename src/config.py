@@ -35,7 +35,7 @@ class Settings:
     #Pega as variaveis
     def _get_envs(self) -> None:
 
-        NAMES = ["URL_DB", "ORIGIN", "API_KEY", "RATE_LIMIT", "GLOBAL_RATE_LIMIT"]
+        NAMES = ["URL_DB", "ORIGIN", "API_KEY", "RATE_LIMIT", "GLOBAL_RATE_LIMIT", "MODEL"]
 
         self.envs = {name: os.getenv(name) for name in NAMES}
 

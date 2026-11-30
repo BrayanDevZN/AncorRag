@@ -1,0 +1,116 @@
+from .connect import Client 
+from qdrant_client.models import PointStruct, Filter,  MatchValue, FieldCondition, PointIdsList
+from src.logs import logger
+from src.exceptions import DatabaseError
+import uuid
+from typing import Literal
+class QdrantManage(Client):
+    def __init__(self, url:str|None = None, key:str|None = None)->None:
+
+        super().__init__(url, key)
+
+        self.points = []
+
+
+    #Cria o objeto do point
+    def create_point(self, vector:list, payload:dict) -> str:
+
+        logger.info("Creating point...")
+        id = str(uuid.uuid4())
+
+        point = PointStruct(
+            id=id,
+            vector=vector,
+            payload=payload
+        )
+
+        self.points.append(point)
+
+        logger.success("Created point")
+
+        return id
+
+    #Insere os points
+    def insert_points(self) -> None:
+
+        try:
+
+            if self.points:
+
+                logger.info("Inserting points...")
+
+                self.client.upsert(collection_name=self.collection, points=self.points)
+
+                logger.success("Inserted points")
+
+                
+
+        except Exception as error:
+
+            raise DatabaseError(error)
+
+    #Cria a query
+    def query(self, vector:list,field:Literal["and", "or"]="and",limit:int=3,
+               file:str|None=None, page:int|None=None) -> list:
+
+        try: 
+
+            logger.info("Creating query...")
+
+            conds = []
+
+            if file is not None:
+
+                conds.append(FieldCondition(key="file", match=MatchValue(value=file)))
+
+            if page is not None:
+
+                conds.append(FieldCondition(key="page", match=MatchValue(value=page)))
+
+
+            options = {
+                "and": Filter(must=conds),
+                "or": Filter(should=conds)
+            }
+
+            filter = options[field] if conds else None 
+
+            response = self.client.query_points(collection_name=self.collection, query=vector,
+                                                limit=limit, query_filter=filter)
+
+            logger.success("Query generated")
+
+            return response
+
+        except Exception as error:
+            raise DatabaseError(error)
+
+
+    def delete(self, id:str) -> None:
+
+        logger.info("Droping point...")
+
+        self.client.delete(
+            collection_name=self.collection,
+            points_selector=PointIdsList(points=[id])
+        
+        )
+
+        logger.success("Droped point!")
+
+
+
+
+
+
+    
+
+        
+
+        
+
+    
+
+
+    
+
