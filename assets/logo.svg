@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="160" height="160" role="img" aria-labelledby="t d">
+  <title id="t">ancor</title>
+  <desc id="d">Uma âncora sobre uma página de documento, ligada a pontos de busca vetorial.</desc>
+  <defs>
+    <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="40" y1="20" x2="200" y2="220">
+      <stop offset="0" stop-color="#14b8a6"/>
+      <stop offset="1" stop-color="#3b82f6"/>
+    </linearGradient>
+  </defs>
+
+  <!-- página do documento (o "R" de retrieval) -->
+  <path d="M70 52h66l34 34v102a8 8 0 0 1-8 8H70a8 8 0 0 1-8-8V60a8 8 0 0 1 8-8z"
+        fill="url(#g)" fill-opacity=".14" stroke="url(#g)" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M136 52v28a6 6 0 0 0 6 6h28" fill="none" stroke="url(#g)" stroke-width="4" stroke-linejoin="round"/>
+
+  <!-- vetores / chunks ligados à âncora -->
+  <g stroke="url(#g)" stroke-width="3" stroke-linecap="round" opacity=".75">
+    <line x1="120" y1="124" x2="44" y2="96"/>
+    <line x1="120" y1="124" x2="198" y2="118"/>
+    <line x1="120" y1="124" x2="52" y2="168"/>
+  </g>
+  <g fill="url(#g)">
+    <circle cx="44" cy="96" r="7"/>
+    <circle cx="198" cy="118" r="7"/>
+    <circle cx="52" cy="168" r="7"/>
+  </g>
+
+  <!-- âncora -->
+  <g fill="none" stroke="url(#g)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="120" cy="30" r="11"/>
+    <line x1="120" y1="41" x2="120" y2="206"/>
+    <line x1="94" y1="68" x2="146" y2="68"/>
+    <path d="M70 150c4 34 26 56 50 56s46-22 50-56"/>
+  </g>
+  <g fill="url(#g)">
+    <path d="M58 146l12 10 12-18z"/>
+    <path d="M182 146l-12 10-12-18z"/>
+  </g>
+</svg>
