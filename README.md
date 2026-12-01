@@ -159,8 +159,6 @@ Onde os vetores ficam guardados (Qdrant).
 | `collection_name` | `rag_data` | Nome da collection. Use nomes diferentes para separar bases de documentos. |
 | `size` | `384` | Dimensão dos vetores. **Tem que ser igual à dimensão do modelo de `model`.** |
 
-> Se você trocar o `model` por um com outra dimensão, ajuste o `size` e use outra `collection_name` (ou apague a collection antiga): uma collection existente não muda de dimensão.
-
 #### `chunking`
 
 Como o texto de cada página é cortado em trechos.
@@ -169,8 +167,6 @@ Como o texto de cada página é cortado em trechos.
 |---|---|---|
 | `size` | `400` | Tamanho máximo de cada trecho, em caracteres. Trechos maiores dão mais contexto ao agente, mas deixam a busca menos precisa. |
 | `overlap` | `60` | Quantos caracteres se repetem entre trechos vizinhos, para não cortar uma ideia ao meio. Deve ser menor que `size`. |
-
-Mudar o `chunking` só vale para documentos enviados depois da mudança.
 
 #### `search`
 
@@ -190,7 +186,7 @@ Id do modelo de **embeddings** no Hugging Face. Padrão: `sentence-transformers/
 
 O modelo de linguagem que lê os trechos e responde. Há dois modos, escolhidos por `base_url`:
 
-**Modo local** (`base_url` vazio): o modelo de `model_name` é baixado do Hugging Face e roda na sua máquina com `transformers`. Não precisa de chave. O padrão (`Qwen/Qwen2.5-3B-Instruct`) tem cerca de 6 GB e é carregado quando o servidor sobe.
+**Modo local** (`base_url` vazio): o modelo de `model_name` é baixado do Hugging Face e roda na sua máquina com `transformers`. Não precisa de chave. O padrão é o `Qwen/Qwen2.5-3B-Instruct`.
 
 ```yaml
 agent:
@@ -290,15 +286,6 @@ config:
   port: 9000
 ```
 
-> `db_key` não aceita `"{NOME}"` diretamente: deixe o campo vazio e defina a variável `db_key`. Se preferir, use o `"{NOME}"` só em `url`.
-
-### Erros comuns
-
-- **`variável de ambiente X não definida`**: um `"{X}"` do yaml não achou a variável. Confira o `.env` (e o `env_file`).
-- **`not found <arquivo>`**: o yaml ou um `.env` informado não existe.
-- **Falta `config.api_key`**: a validação falha, a chave é obrigatória.
-- **Busca sempre vazia**: o `search.score` está alto demais, ou `database.size` não bate com o `model`.
-
 ## Uso
 
 ### Linha de comando
@@ -364,7 +351,7 @@ client.delete("manual.pdf")
 client.add_from_storage("manual.pdf")              # salva no banco um arquivo já guardado
 ```
 
-Os métodos devolvem a `requests.Response`. O `query` espera até 300 s por padrão (`timeout=`), porque o modelo local pode demorar para gerar a resposta. Erros de rede ou de uso viram `ClientAncorError`.
+Os métodos devolvem a `requests.Response`. O `query` espera até 300 s por padrão (`timeout=`). Erros de rede ou de uso viram `ClientAncorError`.
 
 ## Estrutura
 
@@ -394,10 +381,6 @@ python -m tests.main health files  # só os arquivos cujo nome contém essas pal
 ```
 
 Cada teste imprime a resposta retornada. Se algum falhar, o erro é levantado e a execução para. O `tests/sample.pdf` é um PDF fictício de 3 páginas usado nos testes.
-
-Os testes de `documents` deixam trechos no banco, porque ainda não existe rota para apagar documentos.
-
-O servidor carrega o agente ao subir, então na primeira vez o `Qwen/Qwen2.5-3B-Instruct` é baixado (cerca de 6 GB). Os testes de `query` conferem que a resposta é um texto não vazio; o conteúdo vem de um modelo de linguagem e muda a cada execução, por isso eles imprimem a resposta para você ler.
 
 ## CI
 
