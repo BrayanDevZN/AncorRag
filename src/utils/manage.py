@@ -4,8 +4,8 @@ from .encode import Sentence
 
 class ManageUtils(Sentence):
 
-    def __init__(self, model:str="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
-                 chunk_size:int=400, chunk_overlap:int=60)-> None:
+    def __init__(self, model:str,
+                 chunk_size:int, chunk_overlap:int)-> None:
 
         super().__init__(model=model)
 

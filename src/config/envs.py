@@ -24,7 +24,7 @@ class Envs:
         
     def _load_(self) ->None:
 
-        load_dotenv(self.env_file) if os.path.exists(self.env_file) else load_dotenv()
+        load_dotenv(self.env_file) if self.env_file is not None else load_dotenv()
 
 
     #Le uma variavel de ambiente

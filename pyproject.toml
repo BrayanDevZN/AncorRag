@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ancor"
+version = "0.1.0"
+requires-python = ">=3.12"
+
+# pip install ancor -> instala o cliente (src.client) e o cli (comando ancor)
+dependencies = [
+    "requests",
+    "WatchGuardian",
+    "fastapi",
+    "uvicorn",
+    "typer",
+    "pydantic",
+    "pyyaml",
+    "python-dotenv",
+    "qdrant-client",
+    "sentence-transformers",
+    "langchain-text-splitters",
+    "pypdf",
+    "python-multipart",
+]
+
+[project.scripts]
+ancor = "src.cli:app"
+
+[tool.setuptools.packages.find]
+include = ["src*"]
+namespaces = true

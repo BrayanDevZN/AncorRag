@@ -6,7 +6,7 @@ from src.logs import logger
 from datetime import datetime, timezone
 class Chunker:
 
-    def __init__(self,name:str, pdf:bytes, size:int=400, overlap:int=60)->None:
+    def __init__(self,name:str, pdf:bytes, size:int, overlap:int)->None:
 
         self.splitter = RecursiveCharacterTextSplitter(chunk_size=size, 
                                                        chunk_overlap=overlap, 

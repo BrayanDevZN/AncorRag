@@ -4,46 +4,46 @@ import threading
 from datetime import datetime, timezone, timedelta
 class CountThread:
 
-    def __init__(self, rate_limit:int=100, global_rate_limit:int=10000)->None:
+    def __init__(self, rate_limit:int, global_rate_limit:int)->None:
 
         self.rate_limit = rate_limit
         self.global_rate_limit = global_rate_limit
         self.lock = threading.Lock()
         self.global_now = {
-            "exp": datetime.now(timedelta.utc) + timedelta(minutes=1),
+            "exp": datetime.now(timezone.utc) + timedelta(minutes=1),
             "count": 0
         }
         self.limit_now = {}
 
 
-    async def count(self, instance:str) -> None:
+    #Incrementa os contadores (chamar com o lock já adquirido)
+    def count(self, instance:str) -> None:
 
         logger.info(f"Increment limit in {instance}...")
 
-        with self.lock:
+        now = datetime.now(timezone.utc)
 
-            self.global_now["count"] +=1
-            now = datetime.now(timezone.utc)
+        if self.global_now["exp"] <= now:
+            self.global_now["exp"] = now + timedelta(minutes=1)
+            self.global_now["count"] = 0
 
-            if self.global_now["exp"] <= now:
-                self.global_now["exp"] = now + timedelta(minutes=1)
+        self.global_now["count"] +=1
 
-            if not instance in self.limit_now.keys():
-                count = 1
-                exp =  now + timedelta(minutes=1)
+        current = self.limit_now.get(instance)
 
-            else:
+        if current is None or now > current["exp"]:
+            count = 1
+            exp = now + timedelta(minutes=1)
 
-                count = self.limit_now["count"]+1
+        else:
+            count = current["count"]+1
+            exp = current["exp"]
 
-                exp = now + timedelta(minutes=1) if now > self.limit_now["exp"] else self.limit_now["exp"]
+        self.limit_now[instance] = {
+                "exp": exp,
+                "count": count
 
-            self.limit_now[instance] = {
-                    "exp": exp,
-                    "count": count
-
-            }
-
+        }
 
         logger.success(f"{instance} incremented")
 

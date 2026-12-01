@@ -17,8 +17,8 @@ async def upload(request:Request, file:UploadFile=File(...)):
         logger.info(f"Uploading {file.filename} to database...")
 
 
-        instance_db:QdrantManage = request.state.database
-        instance_util:ManageUtils = request.state.utils
+        instance_db:QdrantManage = request.app.state.instance_db
+        instance_util:ManageUtils = request.app.state.instance_utils
 
         content = await file.read()
         content, vectors = instance_util.encode_content(file_name=file.filename, content=content)
@@ -46,8 +46,8 @@ async def upload_file(filename:str, request:Request):
         logger.info(f"Uploading {filename} to database...")
 
 
-        instance_db:QdrantManage = request.state.database
-        instance_util:ManageUtils = request.state.utils
+        instance_db:QdrantManage = request.app.state.instance_db
+        instance_util:ManageUtils = request.app.state.instance_utils
 
         path = BASE_DIR / filename
         if not os.path.exists(path):
@@ -57,7 +57,7 @@ async def upload_file(filename:str, request:Request):
             )
 
         
-        with open(path, "rb", encoding="utf-8") as f:
+        with open(path, "rb") as f:
 
             content = f.read()
 
@@ -86,8 +86,8 @@ async def query(request:Request, question:str = Body(), file:str|None=None, page
     try:
 
 
-        instance_db:QdrantManage = request.state.database
-        instance_util:ManageUtils = request.state.utils
+        instance_db:QdrantManage = request.app.state.instance_db
+        instance_util:ManageUtils = request.app.state.instance_utils
 
         vector = instance_util.encode(text=question)
 

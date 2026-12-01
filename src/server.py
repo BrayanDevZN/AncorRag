@@ -1,0 +1,88 @@
+"Inicia a aplicação"
+from fastapi import FastAPI
+from src.midlleware.midlle import Midlleware
+from src.handles.route import get_handles
+from src.database.manage import QdrantManage
+from src.utils.manage import ManageUtils
+from .schema import SchemaYaml
+from .logs import logger
+import uvicorn 
+
+class Aplication:
+
+    def __init__(self, schema:SchemaYaml)->None:
+
+        self.schema = schema 
+        self.app = FastAPI()
+
+
+    #Cria os objetos
+    def _instances_(self) -> None:
+
+        logger.info("Creating objects...")
+
+    
+
+        database = self.schema.database
+        search = self.schema.search
+        instance_db = QdrantManage(url=database.url, key=database.db_key, collection=database.collection_name,
+                                   size=database.size, threshold=search.score, limit=search.limit,
+                                   field=search.field)
+
+        chunking = self.schema.chunking
+
+
+        instance_utils = ManageUtils(model=self.schema.model, chunk_size=chunking.size, chunk_overlap=chunking.overlap)
+
+        self.app.state.instance_db = instance_db
+        self.app.state.instance_utils = instance_utils
+
+    #adiciona todas as rotas
+    def _routes_(self) -> None:
+
+        ROUTES = get_handles()
+
+        for name, instance in ROUTES.items():
+
+            logger.info(f"Creating route {name}...")
+            self.app.include_router(instance)
+
+    #Adiciona o midlleware
+    def _midlleware_(self) -> None:
+
+        logger.info("Creating midlleware...")
+
+        self.app.add_middleware(
+            middleware_class=Midlleware,
+            rate_limit=self.schema.config.rate_limit,
+            global_rate_limit=self.schema.config.global_rate_limit,
+            api_key=self.schema.config.api_key
+        )
+
+    #Inicia o servidor
+    def _start_(self) -> None:
+
+        config = self.schema.config
+        host = "localhost" if config.host in ("0.0.0.0", "::") else config.host
+
+        logger.info("Starting server...")
+        logger.success(f"Server running at http://{host}:{config.port}")
+        uvicorn.run(app=self.app, port=config.port, host=config.host,
+                    log_level="critical", access_log=False)
+
+    #Executa todos metodos
+    def run(self) -> None:
+        self._instances_()
+        self._routes_()
+        self._midlleware_()
+        self._start_()
+
+
+    
+
+
+
+
+
+
+  

@@ -18,6 +18,3 @@ def get_handles() -> dict:
             routes[path.stem] = router
 
     return routes
-
-
-print(get_handles())

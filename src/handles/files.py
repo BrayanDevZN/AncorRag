@@ -1,6 +1,6 @@
 "Rota pra salvar seus arquivos brutos"
 from fastapi import APIRouter, UploadFile, File, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pathlib import Path 
 from src.logs import logger
 import io
@@ -27,6 +27,11 @@ async def upload(file: UploadFile = File(...)):
             detail=str(error)
         )
 
+# pega os nomes dos arquivos
+@router.get("/names")
+async def names() -> list[str]:
+    return sorted(p.name for p in BASE_DIR.iterdir() if p.is_file())
+
 #Le o arqivo
 @router.get("/{file}")
 async def download(file:str, with_content:str|None=None):
@@ -48,9 +53,7 @@ async def download(file:str, with_content:str|None=None):
 
         if with_content is not None:
 
-            with open(path, "rb", encoding="utf-8") as f:
-
-                response = f.read()
+            response = Response(content=path.read_bytes(), media_type="application/pdf")
 
         else:
 
@@ -64,11 +67,6 @@ async def download(file:str, with_content:str|None=None):
             status_code=501, 
             detail=str(error)
         )
-
-# pega os nomes dos arquivos
-@router.get("/names")
-async def names() -> list[str]:
-    return sorted(p.name for p in BASE_DIR.iterdir() if p.is_file())
 
 #Deleta o documento
 @router.delete("/{file}")

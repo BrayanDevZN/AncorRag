@@ -1,0 +1,36 @@
+name: build 
+on: 
+    pull_request:
+        branches:
+            - main
+    push:
+        branches:
+            - main
+
+jobs:
+
+    app:
+
+        runs-on: ubuntu-latest
+
+        steps:
+
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-python@v5
+              with:
+                python-version: 3.14
+            
+            - name: install dependences
+              run: pip install -r requirements.txt
+
+            - name: create local server
+              run: ancor -d run
+            
+            - name: wait 10 seconds
+              run: sleep 10
+            
+            - name: execute tests
+              run: python -m tests.main
+            
+              

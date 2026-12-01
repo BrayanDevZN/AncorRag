@@ -1,0 +1,19 @@
+[[90m[36mINFO[0m[0m] => [38;2;255;182;193mWatchGuardian._internal.logs.logs[0m | [93m2026-12-01 18:35:39.346366+00:00[0m | [36mUsing config rag.yaml[0m
+[[90m[36mINFO[0m[0m] => [38;2;255;182;193mWatchGuardian._internal.logs.logs[0m | [93m2026-12-01 18:35:39.346609+00:00[0m | [36mCreating objects...[0m
+[[90m[36mINFO[0m[0m] => [38;2;255;182;193mWatchGuardian._internal.logs.logs[0m | [93m2026-12-01 18:35:39.346670+00:00[0m | [36mCreating qdrant client...[0m
+[[90m[32mSUCCESS[0m[0m] => [38;2;255;182;193mWatchGuardian._internal.logs.logs[0m | [93m2026-12-01 18:35:39.358499+00:00[0m | [32mClient created successfully[0m
+[2026-12-01 15:35:39] [INFO] [sentence_transformers.base.model] No device provided, using cuda:0
+[2026-12-01 15:35:39] [INFO] [httpx2] HTTP Request: GET https://huggingface.co/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 "HTTP/1.1 200 OK"
+[2026-12-01 15:35:39] [INFO] [sentence_transformers.base.model] Loading SentenceTransformer model from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 4502.58it/s]
+[2026-12-01 15:35:40] [INFO] [httpx2] HTTP Request: GET https://huggingface.co/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+[2026-12-01 15:35:40] [INFO] [httpx2] HTTP Request: GET https://huggingface.co/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+[2026-12-01 15:35:40] [INFO] [httpx2] HTTP Request: GET https://huggingface.co/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 "HTTP/1.1 200 OK"
+[[90m[36mINFO[0m[0m] => [38;2;255;182;193mWatchGuardian._internal.logs.logs[0m | [93m2026-12-01 18:35:41.409736+00:00[0m | [36mCreating route documents...[0m
+[[90m[36mINFO[0m[0m] => [38;2;255;182;193mWatchGuardian._internal.logs.logs[0m | [93m2026-12-01 18:35:41.409795+00:00[0m | [36mCreating route health...[0m
+[[90m[36mINFO[0m[0m] => [38;2;255;182;193mWatchGuardian._internal.logs.logs[0m | [93m2026-12-01 18:35:41.409820+00:00[0m | [36mCreating route files...[0m
+[[90m[36mINFO[0m[0m] => [38;2;255;182;193mWatchGuardian._internal.logs.logs[0m | [93m2026-12-01 18:35:41.409839+00:00[0m | [36mCreating midlleware...[0m
+[[90m[36mINFO[0m[0m] => [38;2;255;182;193mWatchGuardian._internal.logs.logs[0m | [93m2026-12-01 18:35:41.409857+00:00[0m | [36mStarting server...[0m
+[[90m[32mSUCCESS[0m[0m] => [38;2;255;182;193mWatchGuardian._internal.logs.logs[0m | [93m2026-12-01 18:35:41.409865+00:00[0m | [32mServer running at http://127.0.0.1:8000[0m
+/usr/lib/python3.14/multiprocessing/resource_tracker.py:475: UserWarning: resource_tracker: There appear to be 1 leaked semaphore objects to clean up at shutdown: {'/loky-919871-3o1kenzt'}
+  warnings.warn(

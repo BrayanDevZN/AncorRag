@@ -1,0 +1,79 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 5 0 R 7 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 10 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 406 >>
+stream
+BT /F1 12 Tf 72 720 Td 18 TL
+(Manual da Cafeteria Lua Nova) Tj T*
+() Tj T*
+(A Cafeteria Lua Nova foi fundada em 2015 na cidade ficticia de Pedra Azul.) Tj T*
+(O fundador, Otavio Mendes, comecou com apenas duas mesas e uma maquina de cafe.) Tj T*
+(Hoje a cafeteria atende cerca de 300 clientes por dia e tem 12 funcionarios.) Tj T*
+(O horario de funcionamento e de segunda a sabado, das 7h as 19h.) Tj T*
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 6 0 R /Resources << /Font << /F1 10 0 R >> >> >>
+endobj
+6 0 obj
+<< /Length 353 >>
+stream
+BT /F1 12 Tf 72 720 Td 18 TL
+(Cardapio e precos) Tj T*
+() Tj T*
+(O cafe expresso custa 6 reais e o cafe com leite custa 9 reais.) Tj T*
+(O pao de queijo da casa custa 5 reais a unidade.) Tj T*
+(A torta de limao e a sobremesa mais pedida e custa 14 reais a fatia.) Tj T*
+(Todas as quartas-feiras ha desconto de 20 por cento nas bebidas geladas.) Tj T*
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 8 0 R /Resources << /Font << /F1 10 0 R >> >> >>
+endobj
+8 0 obj
+<< /Length 368 >>
+stream
+BT /F1 12 Tf 72 720 Td 18 TL
+(Politica de atendimento) Tj T*
+() Tj T*
+(Os clientes podem reservar mesas pelo telefone ficticio 0000-0000.) Tj T*
+(Animais de estimacao sao bem-vindos somente na area externa.) Tj T*
+(O wifi e gratuito e a senha e trocada toda segunda-feira.) Tj T*
+(Reclamacoes devem ser enviadas para o email ficticio contato@luanova.example.) Tj T*
+ET
+endstream
+endobj
+9 0 obj
+None
+endobj
+10 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000127 00000 n 
+0000000254 00000 n 
+0000000711 00000 n 
+0000000838 00000 n 
+0000001242 00000 n 
+0000001369 00000 n 
+0000001788 00000 n 
+0000001808 00000 n 
+trailer
+<< /Size 11 /Root 1 0 R >>
+startxref
+1879
+%%EOF

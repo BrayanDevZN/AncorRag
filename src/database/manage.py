@@ -5,9 +5,9 @@ from src.exceptions import DatabaseError
 import uuid
 from typing import Literal
 class QdrantManage(Client):
-    def __init__(self, url:str|None = None, key:str|None = None, threshold:float=0.4,
-                 limit:int=3, field:Literal["and", "or"]="and",
-                 collection:str="rag_data", size:int=384)->None:
+    def __init__(self, url:str|None, key:str|None, threshold:float,
+                 limit:int, field:Literal["and", "or"],
+                 collection:str, size:int)->None:
 
         super().__init__(url, key, collection, size)
 
@@ -20,14 +20,14 @@ class QdrantManage(Client):
     #Cria o objeto do point
     def create_point(self, vector:list[list]|list, payload:list[dict]|dict)->PointStruct|list[PointStruct]:
 
-        if isinstance(vector, list[list]):
+        if vector and isinstance(vector[0], list):
             points = []
             logger.info("Creating points...")
 
             for vec, pay in zip(vector, payload):
 
                 point = PointStruct(
-                    id=str(uuid.uuid5()),
+                    id=str(uuid.uuid4()),
                     vector=vec,
                     payload=pay
                 )
@@ -39,7 +39,7 @@ class QdrantManage(Client):
 
 
         return PointStruct(
-            id=str(uuid.uuid5()),
+            id=str(uuid.uuid4()),
             vector=vector,
             payload=payload
         )
@@ -76,7 +76,7 @@ class QdrantManage(Client):
 
             if file is not None:
 
-                conds.append(FieldCondition(key="file", match=MatchValue(value=file)))
+                conds.append(FieldCondition(key="file_name",match=MatchValue(value=file)))
 
             if page is not None:
 

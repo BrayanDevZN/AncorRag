@@ -6,3 +6,6 @@ class DatabaseError(Exception):
 
 class EncodeError(Exception):
     pass
+
+class ClientAncorError(Exception): 
+    pass

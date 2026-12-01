@@ -1,0 +1,43 @@
+"Roda todos os arquivos de teste (servidor local rodando: ancor run)"
+import importlib
+import sys
+from pathlib import Path
+
+DIR = Path(__file__).resolve().parent
+
+
+#Pega os arquivos test_*.py (pode filtrar pelo nome: python -m tests.main files)
+def get_files(filters: list[str]) -> list[str]:
+
+    names = sorted(path.stem for path in DIR.glob("test_*.py"))
+
+    if filters:
+        names = [name for name in names if any(f in name for f in filters)]
+
+    return names
+
+
+#Se algum teste falhar, o erro é levantado e a execução para
+def main() -> None:
+
+    passed = 0
+
+    for name in get_files(sys.argv[1:]):
+
+        print(f"== {name}")
+        module = importlib.import_module(f"tests.{name}")
+
+        tests = [getattr(module, attr) for attr in dir(module)
+                 if attr.startswith("test_") and callable(getattr(module, attr))]
+
+        for test in tests:
+
+            test()
+            passed += 1
+            print(f"ok    {test.__name__}")
+
+    print(f"\n{passed} passed")
+
+
+if __name__ == "__main__":
+    main()

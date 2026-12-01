@@ -23,37 +23,46 @@ def resolve_env(value):
 class Database(BaseModel):
 
     url: str | None = Field(default=None)
-    collection_name: str | None = Field(default=None)
+    collection_name: str = Field(default="rag_data")
+    size: int = Field(default=384)
     db_key: str | None = Field(default=None)
     env_file: str | None = Field(default=None)
-    api_key: str
 
-    @field_validator("url", "api_key", mode="before")
+    @field_validator("url", mode="before")
     @classmethod
     def resolve_placeholders(cls, value):
         return resolve_env(value)
 
 
 class Chunking(BaseModel):
-    size: int
-    overlap: int
+    size: int = Field(default=400)
+    overlap: int = Field(default=60)
 
 
 class Search(BaseModel):
 
-    limit: int
-    score: float
+    limit: int = Field(default=3)
+    score: float = Field(default=0.4)
     field: Literal["and", "or"] = Field(default="and")
 
 
 class Config(BaseModel):
-    rate_limit: int = Field(default=500)
+    api_key: str
+    host: str = Field(default="0.0.0.0")
+    port: int = Field(default=8000)
+    rate_limit: int = Field(default=100)
     global_rate_limit: int = Field(default=10000)
+
+    @field_validator("api_key", mode="before")
+    @classmethod
+    def resolve_placeholders(cls, value):
+        return resolve_env(value)
 
 
 class SchemaYaml(BaseModel):
 
     database: Database
-    chunking: Chunking | None = Field(default=None)
-    search: Search | None = Field(default=None)
-    model: str | None = Field(default=None)
+    chunking: Chunking = Field(default_factory=Chunking)
+    search: Search = Field(default_factory=Search)
+    config: Config
+    model: str = Field(default="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")

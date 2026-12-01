@@ -6,16 +6,16 @@ from src.exceptions import ClientConnectError
 from pathlib import Path
 class Client:
 
-    def __init__(self, url:str|None=None, key:str|None=None, collection:str="rag_data",
-                 size:int=384)->None:
+    def __init__(self, url:str|None, key:str|None, collection:str,
+                 size:int)->None:
 
         self.url = url
         self.key = key
         self.BASE_DIR = Path(__file__).resolve().parent.parent / "data"
         self._get_client_()
         self.collection = collection
-        self._create_collection_()
         self.size = size
+        self._create_collection_()
 
     #Cria a coenxão
     def _get_client_(self) ->None:
