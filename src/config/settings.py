@@ -27,14 +27,19 @@ class Settings:
 
             self.data = yaml.safe_load(file) or {}
 
-    #Carrega o env (a flag tem prioridade sobre o env_file do yaml)
+    #Carrega os envs (a flag tem prioridade sobre o env_file do yaml)
     #Precisa vir antes da validação, pois o schema resolve os {PLACEHOLDERS}
     def _env_(self) -> None:
 
-        database = self.data.get("database") or {}
-        env_file = self.env_file if self.env_file is not None else database.get("env_file")
+        raw = self.data.get("env_file")
+        paths = [raw] if isinstance(raw, str) else list(raw or [])
 
-        self.env = Envs(path=env_file)
+        if self.env_file is not None:
+            paths = [self.env_file]
+
+        #Sem nenhum caminho, o Envs procura o .env padrão
+        self.envs = [Envs(path=path) for path in paths] or [Envs(path=None)]
+        self.env = self.envs[0]
 
     #Valida o yaml e preenche o que faltou pelo env
     def _validate_(self) -> None:

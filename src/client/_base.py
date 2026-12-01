@@ -35,7 +35,8 @@ class Base:
     #Envia a requisição com a api key no header Authorization (Bearer)
     def _send(self, method:Literal["GET", "POST", "PUT", "PATCH", "DELETE"]="POST",
               body:dict|list|str|None=None, files:dict|None=None,
-              path:str|None=None, query:dict|None=None, params:dict|None=None) -> requests.Response:
+              path:str|None=None, query:dict|None=None, params:dict|None=None,
+              timeout:int=30) -> requests.Response:
 
         url = self._url_(path=path, params=params)
         headers = {"Authorization": f"Bearer {self.key}"}
@@ -45,10 +46,10 @@ class Base:
 
             if files is not None:
                 response = requests.request(method, url, headers=headers, params=query, data=body,
-                                            files=files, timeout=30)
+                                            files=files, timeout=timeout)
             else:
                 response = requests.request(method, url, headers=headers, params=query, json=body,
-                                            timeout=30)
+                                            timeout=timeout)
 
             logger.success(f"Response {response.status_code} from {url}")
 

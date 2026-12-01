@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from src.midlleware.midlle import Midlleware
 from src.handles.route import get_handles
 from src.database.manage import QdrantManage
+from src.agent.manage import AgentControl
 from src.utils.manage import ManageUtils
 from .schema import SchemaYaml
 from .logs import logger
@@ -34,8 +35,13 @@ class Aplication:
 
         instance_utils = ManageUtils(model=self.schema.model, chunk_size=chunking.size, chunk_overlap=chunking.overlap)
 
+        instance_agent = AgentControl(model_name=self.schema.agent.model_name, max_tokens=self.schema.agent.max_tokens,
+                                      base_url=self.schema.agent.base_url, api_key=self.schema.agent.agent_api_key)
+        
+
         self.app.state.instance_db = instance_db
         self.app.state.instance_utils = instance_utils
+        self.app.state.instance_agent = instance_agent
 
     #adiciona todas as rotas
     def _routes_(self) -> None:

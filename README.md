@@ -6,34 +6,50 @@
 
 <p align="center">
   API de RAG para PDFs: envie documentos, o ancor divide em trechos, gera embeddings e guarda no Qdrant.<br>
-  Depois é só perguntar e ele devolve os trechos mais parecidos. Roda 100% local, sem serviço externo.
+  Depois é só perguntar: ele busca os trechos mais parecidos e um modelo de linguagem responde com base neles.<br>
+  Roda 100% local, sem serviço externo.
 </p>
 
 <p align="center">
   <a href="https://github.com/BrayanDevZN/AncorRag/actions/workflows/build.yaml"><img alt="CI" src="https://github.com/BrayanDevZN/AncorRag/actions/workflows/build.yaml/badge.svg"></a>
-  <img alt="GitHub Actions" src="https://img.shields.io/badge/CI-GitHub_Actions-2088FF?logo=githubactions&logoColor=white">
+  <img alt="100% local" src="https://img.shields.io/badge/100%25-local-2ECC71?style=for-the-badge">
+  <img alt="RAG" src="https://img.shields.io/badge/RAG-PDF-FF6F00?style=for-the-badge">
 </p>
 
 <p align="center">
-  <img alt="Python" src="https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white">
-  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-0.143-009688?logo=fastapi&logoColor=white">
-  <img alt="Uvicorn" src="https://img.shields.io/badge/Uvicorn-0.54-2094F3">
-  <img alt="Pydantic" src="https://img.shields.io/badge/Pydantic-2.14-E92063?logo=pydantic&logoColor=white">
-  <img alt="Typer" src="https://img.shields.io/badge/Typer-0.29-2F9C95?logo=typer&logoColor=white">
+  <b>API</b><br>
+  <img alt="Python" src="https://img.shields.io/badge/Python-3.12+-3776AB?style=for-the-badge&logo=python&logoColor=FFD43B">
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-0.143-009688?style=for-the-badge&logo=fastapi&logoColor=white">
+  <img alt="Uvicorn" src="https://img.shields.io/badge/Uvicorn-0.54-2094F3?style=for-the-badge&logo=gunicorn&logoColor=white">
+  <img alt="Pydantic" src="https://img.shields.io/badge/Pydantic-2.14-E92063?style=for-the-badge&logo=pydantic&logoColor=white">
+  <img alt="Typer" src="https://img.shields.io/badge/Typer-0.29-2F9C95?style=for-the-badge&logo=typer&logoColor=white">
 </p>
 
 <p align="center">
-  <img alt="Qdrant" src="https://img.shields.io/badge/Qdrant-1.20-DC244C?logo=qdrant&logoColor=white">
-  <img alt="Sentence Transformers" src="https://img.shields.io/badge/Sentence_Transformers-6.3-FFD21E?logo=huggingface&logoColor=black">
-  <img alt="LangChain" src="https://img.shields.io/badge/LangChain_Text_Splitters-1.2-1C3C3C?logo=langchain&logoColor=white">
-  <img alt="pypdf" src="https://img.shields.io/badge/pypdf-7.2-B71C1C">
+  <b>Busca vetorial e embeddings</b><br>
+  <img alt="Qdrant" src="https://img.shields.io/badge/Qdrant-1.20-DC244C?style=for-the-badge&logo=qdrant&logoColor=white">
+  <img alt="Sentence Transformers" src="https://img.shields.io/badge/Sentence_Transformers-6.3-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black">
+  <img alt="LangChain Text Splitters" src="https://img.shields.io/badge/LangChain_Splitters-1.2-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white">
+  <img alt="pypdf" src="https://img.shields.io/badge/pypdf-7.2-B71C1C?style=for-the-badge&logo=adobeacrobatreader&logoColor=white">
 </p>
 
 <p align="center">
-  <img alt="Requests" src="https://img.shields.io/badge/Requests-2.34-2B7BB9">
-  <img alt="PyYAML" src="https://img.shields.io/badge/PyYAML-6.0-CB171E?logo=yaml&logoColor=white">
-  <img alt="python-dotenv" src="https://img.shields.io/badge/python--dotenv-1.2-ECD53F?logo=dotenv&logoColor=black">
-  <img alt="WatchGuardian" src="https://img.shields.io/badge/WatchGuardian-0.2-6E56CF">
+  <b>Agente (LLM)</b><br>
+  <img alt="Transformers" src="https://img.shields.io/badge/Transformers-5.24-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black">
+  <img alt="PyTorch" src="https://img.shields.io/badge/PyTorch-2.15-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white">
+  <img alt="LangChain" src="https://img.shields.io/badge/LangChain-1.5-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white">
+  <img alt="OpenAI API" src="https://img.shields.io/badge/API_OpenAI--compatível-412991?style=for-the-badge&logo=openai&logoColor=white">
+  <img alt="Qwen" src="https://img.shields.io/badge/Qwen2.5-3B-615CED?style=for-the-badge&logo=alibabacloud&logoColor=white">
+  <img alt="Ollama" src="https://img.shields.io/badge/Ollama-suportado-000000?style=for-the-badge&logo=ollama&logoColor=white">
+</p>
+
+<p align="center">
+  <b>Utilitários e CI</b><br>
+  <img alt="Requests" src="https://img.shields.io/badge/Requests-2.34-2B7BB9?style=for-the-badge&logo=python&logoColor=white">
+  <img alt="PyYAML" src="https://img.shields.io/badge/PyYAML-6.0-CB171E?style=for-the-badge&logo=yaml&logoColor=white">
+  <img alt="python-dotenv" src="https://img.shields.io/badge/python--dotenv-1.2-ECD53F?style=for-the-badge&logo=dotenv&logoColor=black">
+  <img alt="WatchGuardian" src="https://img.shields.io/badge/WatchGuardian-0.2-6E56CF?style=for-the-badge">
+  <img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white">
 </p>
 
 ---
@@ -46,6 +62,9 @@
          por página) overlap 60)  multilíngue)        │
                                                       ▼
  pergunta ──► embedding ──► busca por similaridade ──► trechos + arquivo + página
+                                                              │
+                                                              ▼
+                                   agente (Qwen 3B local) ──► resposta com as fontes
 ```
 
 1. **Upload:** o PDF chega por `POST /documents/` (ou já está guardado em `/files`).
@@ -53,6 +72,7 @@
 3. **Embedding:** o `sentence-transformers` (`paraphrase-multilingual-MiniLM-L12-v2`, 384 dimensões) transforma cada trecho em um vetor.
 4. **Armazenamento:** os vetores vão para uma collection do Qdrant. Sem `url` no yaml, o Qdrant roda em disco (`src/data/db`); com `url`, usa um servidor.
 5. **Busca:** a pergunta vira vetor e o Qdrant devolve os trechos mais próximos (`limit` e `score` configuráveis), com filtro opcional por arquivo e página.
+6. **Resposta:** o agente recebe os trechos e a pergunta e responde só com base neles, citando arquivo e página. O comportamento dele está em [`src/agent/prompt.md`](src/agent/prompt.md). Sem `agent.base_url`, o modelo roda local com `transformers`; com `base_url`, usa qualquer servidor compatível com a API da OpenAI.
 
 Toda requisição passa por um middleware que exige `Authorization: Bearer <api_key>` e aplica limite de requisições por IP e global (por minuto).
 
@@ -71,15 +91,19 @@ A instalação traz o servidor, o comando `ancor` e o cliente Python. Na primeir
 
 ## Configuração
 
-O servidor lê um yaml (por padrão `rag.yaml` na raiz). Todos os campos têm valor padrão, exceto `config.api_key`.
+O servidor lê um yaml (por padrão `rag.yaml` na raiz, ou o caminho passado em `-f`). Só duas seções são obrigatórias: **`database`** e **`config`**, e dentro de `config` só o `api_key`. Todo o resto tem valor padrão.
+
+### Yaml completo (com os padrões)
 
 ```yaml
+env_file:                   # um ou mais .env (o primeiro tem prioridade)
+  - .env
+
 database:
   url:                      # vazio = Qdrant local em disco
   db_key:                   # api key do Qdrant (se usar servidor)
   collection_name: rag_data
   size: 384                 # dimensão do vetor (deve bater com o modelo)
-  env_file:                 # caminho de um .env
 
 chunking:
   size: 400
@@ -90,7 +114,13 @@ search:
   score: 0.4                # similaridade mínima
   field: and                # filtros file/page combinados com "and" ou "or"
 
-model: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+model: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2   # embeddings
+
+agent:
+  model_name: Qwen/Qwen2.5-3B-Instruct
+  max_tokens: 400
+  base_url:                 # vazio = modelo local
+  agent_api_key:            # chave do servidor do modelo, se precisar
 
 config:
   api_key: "{API_KEY}"      # "{NOME}" é lido da variável de ambiente NOME
@@ -100,7 +130,174 @@ config:
   global_rate_limit: 10000  # requisições por minuto, no total
 ```
 
-Valores no formato `"{NOME}"` são trocados pela variável de ambiente `NOME`. `database.url` e `database.db_key`, se vazios, são lidos das variáveis `url_db` e `db_key`.
+### Yaml mínimo
+
+Este já funciona: Qdrant em disco, embeddings e agente locais, tudo no padrão.
+
+```yaml
+database: {}
+config:
+  api_key: dev-local-key
+```
+
+### Campo a campo
+
+#### `env_file` (opcional)
+
+Lista de arquivos `.env` a carregar. Aceita uma lista ou um único caminho (`env_file: .env`). Se um caminho não existir, o ancor para com erro. Sem `env_file`, ele procura um `.env` na pasta atual. A flag `--env_file` da CLI substitui esta lista.
+
+Os `.env` são carregados **antes** de o yaml ser validado, então os `"{NOME}"` do yaml já enxergam as variáveis deles.
+
+#### `database` (obrigatório)
+
+Onde os vetores ficam guardados (Qdrant).
+
+| Campo | Padrão | O que faz |
+|---|---|---|
+| `url` | vazio | Endereço de um servidor Qdrant (ex.: `http://localhost:6333`). **Vazio = Qdrant embutido, gravando em `src/data/db`**, sem precisar subir nada. Se vazio, lê a variável `url_db`. Aceita `"{NOME}"`. |
+| `db_key` | vazio | API key do servidor Qdrant. Se vazio, lê a variável `db_key`. Não precisa no modo em disco. |
+| `collection_name` | `rag_data` | Nome da collection. Use nomes diferentes para separar bases de documentos. |
+| `size` | `384` | Dimensão dos vetores. **Tem que ser igual à dimensão do modelo de `model`.** |
+
+> Se você trocar o `model` por um com outra dimensão, ajuste o `size` e use outra `collection_name` (ou apague a collection antiga): uma collection existente não muda de dimensão.
+
+#### `chunking`
+
+Como o texto de cada página é cortado em trechos.
+
+| Campo | Padrão | O que faz |
+|---|---|---|
+| `size` | `400` | Tamanho máximo de cada trecho, em caracteres. Trechos maiores dão mais contexto ao agente, mas deixam a busca menos precisa. |
+| `overlap` | `60` | Quantos caracteres se repetem entre trechos vizinhos, para não cortar uma ideia ao meio. Deve ser menor que `size`. |
+
+Mudar o `chunking` só vale para documentos enviados depois da mudança.
+
+#### `search`
+
+Como a busca responde a uma pergunta.
+
+| Campo | Padrão | O que faz |
+|---|---|---|
+| `limit` | `3` | Máximo de trechos devolvidos (e entregues ao agente). |
+| `score` | `0.4` | Similaridade mínima (cosseno, de 0 a 1). Trechos abaixo disso são descartados. Suba para respostas mais seguras, desça se a busca vier vazia. |
+| `field` | `and` | Como combinar os filtros `?file=` e `?page=`: `and` exige os dois; `or` aceita qualquer um. Só aceita `and` ou `or`. |
+
+#### `model`
+
+Id do modelo de **embeddings** no Hugging Face. Padrão: `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (384 dimensões, multilíngue). É baixado na primeira execução. Lembre de casar com `database.size`.
+
+#### `agent`
+
+O modelo de linguagem que lê os trechos e responde. Há dois modos, escolhidos por `base_url`:
+
+**Modo local** (`base_url` vazio): o modelo de `model_name` é baixado do Hugging Face e roda na sua máquina com `transformers`. Não precisa de chave. O padrão (`Qwen/Qwen2.5-3B-Instruct`) tem cerca de 6 GB e é carregado quando o servidor sobe.
+
+```yaml
+agent:
+  model_name: Qwen/Qwen2.5-3B-Instruct
+  max_tokens: 400
+```
+
+**Modo API** (`base_url` preenchido): usa qualquer servidor compatível com a API da OpenAI, como Ollama, vLLM, LM Studio ou a própria OpenAI. Nada é baixado.
+
+```yaml
+agent:
+  base_url: http://localhost:11434/v1   # Ollama
+  model_name: qwen2.5:3b                # nome do modelo NESSE servidor
+  max_tokens: 400
+```
+
+```yaml
+agent:
+  base_url: https://api.openai.com/v1
+  model_name: gpt-4o-mini
+  agent_api_key: "{OPENAI_KEY}"
+```
+
+| Campo | Padrão | O que faz |
+|---|---|---|
+| `model_name` | `Qwen/Qwen2.5-3B-Instruct` | No modo local, id do Hugging Face. No modo API, nome do modelo como o servidor o conhece. |
+| `max_tokens` | `400` | Tamanho máximo da resposta gerada. |
+| `base_url` | vazio | Vazio = local. Se vazio, lê a variável `agent_base_url`. Aceita `"{NOME}"`. |
+| `agent_api_key` | vazio | Chave do servidor, se ele exigir (servidores locais como o Ollama não exigem). Se vazio, lê a variável `agent_api_key`. Aceita `"{NOME}"`. |
+
+O comportamento do agente (só responder com base nos trechos, citar arquivo e página) está em [`src/agent/prompt.md`](src/agent/prompt.md).
+
+#### `config` (obrigatório)
+
+O servidor HTTP.
+
+| Campo | Padrão | O que faz |
+|---|---|---|
+| `api_key` | **obrigatório** | Chave que os clientes mandam em `Authorization: Bearer <api_key>`. Aceita `"{NOME}"`. |
+| `host` | `0.0.0.0` | Interface de escuta. Use `127.0.0.1` para aceitar só conexões da própria máquina. |
+| `port` | `8000` | Porta. |
+| `rate_limit` | `100` | Requisições por minuto por IP. |
+| `global_rate_limit` | `10000` | Requisições por minuto somando todos os IPs. |
+
+### Variáveis de ambiente (`"{NOME}"`)
+
+Um valor escrito como `"{NOME}"` (entre aspas, com chaves) é trocado pela variável de ambiente `NOME`. Se ela não existir, o ancor não sobe e avisa qual faltou. Isso mantém segredos fora do yaml:
+
+```yaml
+config:
+  api_key: "{API_KEY}"
+```
+
+```bash
+# .env
+API_KEY=troque-por-uma-chave-forte
+```
+
+O `"{NOME}"` funciona em `database.url`, `config.api_key`, `agent.base_url` e `agent.agent_api_key`.
+
+Além disso, quando estes campos estão vazios, o ancor procura estas variáveis (no ambiente ou nos `.env`):
+
+| Campo vazio | Variável lida |
+|---|---|
+| `database.url` | `url_db` |
+| `database.db_key` | `db_key` |
+| `agent.base_url` | `agent_base_url` |
+| `agent.agent_api_key` | `agent_api_key` |
+
+### Exemplos prontos
+
+**Tudo local** (nenhum serviço externo):
+
+```yaml
+database: {}
+config:
+  api_key: dev-local-key
+  host: 127.0.0.1
+```
+
+**Qdrant em servidor + agente no Ollama**, com segredos no `.env`:
+
+```yaml
+env_file: .env
+
+database:
+  url: "{QDRANT_URL}"
+  db_key: "{QDRANT_KEY}"      # ou deixe vazio e defina db_key no ambiente
+  collection_name: manuais
+
+agent:
+  base_url: http://localhost:11434/v1
+  model_name: qwen2.5:3b
+
+config:
+  api_key: "{API_KEY}"
+  port: 9000
+```
+
+> `db_key` não aceita `"{NOME}"` diretamente: deixe o campo vazio e defina a variável `db_key`. Se preferir, use o `"{NOME}"` só em `url`.
+
+### Erros comuns
+
+- **`variável de ambiente X não definida`**: um `"{X}"` do yaml não achou a variável. Confira o `.env` (e o `env_file`).
+- **`not found <arquivo>`**: o yaml ou um `.env` informado não existe.
+- **Falta `config.api_key`**: a validação falha, a chave é obrigatória.
+- **Busca sempre vazia**: o `search.score` está alto demais, ou `database.size` não bate com o `model`.
 
 ## Uso
 
@@ -116,7 +313,7 @@ ancor -d run                       # em segundo plano (logs em ancor.log)
 | Flag | O que faz |
 |---|---|
 | `-f`, `--file` | Caminho do yaml. Sem ela, usa `rag.yaml` na raiz. |
-| `--env_file` | Caminho do `.env`. Vale mais que o `database.env_file` do yaml. |
+| `--env_file` | Caminho do `.env`. Quando usada, substitui a lista `env_file` do yaml. |
 | `-d`, `--detach` | Sobe em segundo plano, espera o servidor responder e mostra a URL e o PID. Para parar: `kill <pid>`. |
 
 O `run` é obrigatório e vai por último. Ao iniciar, o servidor loga a URL, por exemplo `Server running at http://localhost:8000`.
@@ -134,7 +331,7 @@ Todas as rotas pedem o header `Authorization: Bearer <api_key>`.
 | `DELETE` | `/files/{file}` | Apaga um arquivo |
 | `POST` | `/documents/` | Envia um PDF, divide e salva no banco |
 | `POST` | `/documents/file/{filename}` | Salva no banco um arquivo que já está em `/files` |
-| `GET` | `/documents/?file=&page=` | Busca por similaridade. O corpo é a pergunta, como texto JSON |
+| `GET` | `/documents/?file=&page=` | Pergunta aos documentos. O corpo é a pergunta, como texto JSON, e a resposta é o texto gerado pelo agente |
 
 ```bash
 curl -H "Authorization: Bearer $API_KEY" -F "file=@manual.pdf" http://localhost:8000/documents/
@@ -158,7 +355,7 @@ client.add(path="manual.pdf")                      # lê o arquivo e envia
 client.add(name="manual.pdf", content=pdf_bytes)   # ou envia bytes brutos
 
 resposta = client.query("quanto custa o café expresso?", file="manual.pdf", page=2)
-print(resposta.json()["points"])
+print(resposta.json())                             # texto do agente, com as fontes
 
 client.upload(path="manual.pdf")                   # guarda o arquivo bruto
 client.names().json()                              # ["manual.pdf"]
@@ -167,7 +364,7 @@ client.delete("manual.pdf")
 client.add_from_storage("manual.pdf")              # salva no banco um arquivo já guardado
 ```
 
-Os métodos devolvem a `requests.Response`. Erros de rede ou de uso viram `ClientAncorError`.
+Os métodos devolvem a `requests.Response`. O `query` espera até 300 s por padrão (`timeout=`), porque o modelo local pode demorar para gerar a resposta. Erros de rede ou de uso viram `ClientAncorError`.
 
 ## Estrutura
 
@@ -178,6 +375,7 @@ src/
 ├── schema.py         # modelo do yaml, com os valores padrão
 ├── config/           # leitura do yaml e do .env
 ├── database/         # Qdrant: conexão, inserção e busca
+├── agent/            # agente que responde (local ou API) e prompt.md
 ├── utils/            # leitura do PDF, chunks e embeddings
 ├── midlleware/       # api key e rate limit
 ├── handles/          # rotas: /documents, /files, /health
@@ -198,6 +396,8 @@ python -m tests.main health files  # só os arquivos cujo nome contém essas pal
 Cada teste imprime a resposta retornada. Se algum falhar, o erro é levantado e a execução para. O `tests/sample.pdf` é um PDF fictício de 3 páginas usado nos testes.
 
 Os testes de `documents` deixam trechos no banco, porque ainda não existe rota para apagar documentos.
+
+O servidor carrega o agente ao subir, então na primeira vez o `Qwen/Qwen2.5-3B-Instruct` é baixado (cerca de 6 GB). Os testes de `query` conferem que a resposta é um texto não vazio; o conteúdo vem de um modelo de linguagem e muda a cada execução, por isso eles imprimem a resposta para você ler.
 
 ## CI
 

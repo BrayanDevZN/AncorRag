@@ -1,5 +1,6 @@
 # Configuração local do ancorrag.
 # Sem `url` no database, o Qdrant roda em disco (src/data/db), sem servidor externo.
+# Sem `base_url` no agent, o modelo de linguagem roda local (transformers).
 
 database:
   collection_name: rag_data
@@ -14,7 +15,11 @@ search:
   score: 0.4
   field: and
 
-model: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+model: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2   # embeddings
+
+agent:
+  model_name: Qwen/Qwen2.5-3B-Instruct   # id do Hugging Face, baixado na primeira execução
+  max_tokens: 400
 
 config:
   api_key: dev-local-key   # use no header: Authorization: Bearer dev-local-key

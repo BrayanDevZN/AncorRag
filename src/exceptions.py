@@ -9,3 +9,6 @@ class EncodeError(Exception):
 
 class ClientAncorError(Exception): 
     pass
+
+class AgentError(Exception):
+    pass

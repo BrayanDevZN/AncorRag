@@ -2,6 +2,7 @@
 from fastapi import APIRouter, HTTPException, File, UploadFile, Request, Body
 from src.utils.manage import ManageUtils
 from src.database.manage import QdrantManage
+from src.agent.manage import AgentControl
 from src.logs import logger
 from pathlib import Path
 import os
@@ -48,6 +49,7 @@ async def upload_file(filename:str, request:Request):
 
         instance_db:QdrantManage = request.app.state.instance_db
         instance_util:ManageUtils = request.app.state.instance_utils
+        
 
         path = BASE_DIR / filename
         if not os.path.exists(path):
@@ -88,12 +90,16 @@ async def query(request:Request, question:str = Body(), file:str|None=None, page
 
         instance_db:QdrantManage = request.app.state.instance_db
         instance_util:ManageUtils = request.app.state.instance_utils
+        instance_agent:AgentControl = request.app.state.instance_agent
 
         vector = instance_util.encode(text=question)
 
         query = instance_db.query(vector=vector, file=file, page=page)
+        response_format = f"Query result: {query} | question: {question}"
+        response = instance_agent.response(response_format)
+        
 
-        return query 
+        return response
 
     except Exception as error:
         raise HTTPException(

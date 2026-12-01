@@ -18,8 +18,10 @@ class Documents(Base):
 
         return self._send(method="POST", path="documents/file/{filename}", params={"filename": filename})
 
-    #Busca por similaridade, pode filtrar por arquivo e página
-    def query(self, question:str, file:str|None=None, page:int|None=None) -> requests.Response:
+    #Pergunta aos documentos: busca os trechos e o agente responde com base neles
+    #Devolve o texto da resposta (a geração do modelo local pode demorar, por isso o timeout maior)
+    def query(self, question:str, file:str|None=None, page:int|None=None,
+              timeout:int=300) -> requests.Response:
 
         return self._send(method="GET", path="documents/", body=question,
-                          query={"file": file, "page": page})
+                          query={"file": file, "page": page}, timeout=timeout)

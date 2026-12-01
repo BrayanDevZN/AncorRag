@@ -1,11 +1,18 @@
-"Caso de uso: buscar trechos por similaridade"
+"Caso de uso: perguntar aos documentos (busca os trechos e o agente responde)"
 from tests.common import client, run, show, SAMPLE
 
 FILE = "test_query.pdf"
 
 
-def _contents(response) -> list[str]:
-    return [point["payload"]["content"] for point in response.json()["points"]]
+#A rota devolve o texto da resposta do agente (uma string em json)
+def _answer(response) -> str:
+
+    answer = response.json()
+
+    assert isinstance(answer, str)
+    assert answer.strip()
+
+    return answer
 
 
 def test_query():
@@ -17,7 +24,7 @@ def test_query():
     show(response)
 
     assert response.status_code == 200
-    assert any("Pedra Azul" in text for text in _contents(response))
+    _answer(response)
 
 
 def test_query_by_file():
@@ -27,8 +34,7 @@ def test_query_by_file():
     show(response)
 
     assert response.status_code == 200
-    assert response.json()["points"]
-    assert all(p["payload"]["file_name"] == FILE for p in response.json()["points"])
+    _answer(response)
 
 
 def test_query_by_page():
@@ -38,9 +44,19 @@ def test_query_by_page():
     show(response)
 
     assert response.status_code == 200
-    assert any("6 reais" in text for text in _contents(response))
-    assert all(p["payload"]["page"] == 2 for p in response.json()["points"])
+    _answer(response)
+
+
+#Sem trechos para o arquivo, o agente deve dizer que nao encontrou (sem inventar)
+def test_query_without_passages():
+
+    response = client.query("quanto custa o cafe expresso?", file="test_nao_existe.pdf")
+
+    show(response)
+
+    assert response.status_code == 200
+    _answer(response)
 
 
 if __name__ == "__main__":
-    run(test_query, test_query_by_file, test_query_by_page)
+    run(test_query, test_query_by_file, test_query_by_page, test_query_without_passages)

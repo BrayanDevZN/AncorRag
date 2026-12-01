@@ -26,7 +26,6 @@ class Database(BaseModel):
     collection_name: str = Field(default="rag_data")
     size: int = Field(default=384)
     db_key: str | None = Field(default=None)
-    env_file: str | None = Field(default=None)
 
     @field_validator("url", mode="before")
     @classmethod
@@ -58,11 +57,41 @@ class Config(BaseModel):
     def resolve_placeholders(cls, value):
         return resolve_env(value)
 
+class Agent(BaseModel):
+    agent_api_key: str|None = Field(default=None, validate_default=True)
+    base_url: str|None = Field(default=None, validate_default=True)
+    max_tokens: int = Field(default=400)
+    model_name: str = Field(default="Qwen/Qwen2.5-3B-Instruct")
+
+    #Usa o valor do yaml ("{NOME}" vira a variável NOME). Se vazio, lê a variável agent_api_key
+    @field_validator("agent_api_key", mode="before")
+    @classmethod
+    def read_api_key(cls, value):
+        value = resolve_env(value)
+        return value if value is not None else os.getenv("agent_api_key")
+
+    #Idem, com a variável agent_base_url
+    @field_validator("base_url", mode="before")
+    @classmethod
+    def read_base_url(cls, value):
+        value = resolve_env(value)
+        return value if value is not None else os.getenv("agent_base_url")
+
 
 class SchemaYaml(BaseModel):
 
+    env_file: list[str] = Field(default_factory=list)
     database: Database
     chunking: Chunking = Field(default_factory=Chunking)
     search: Search = Field(default_factory=Search)
     config: Config
     model: str = Field(default="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+    agent: Agent = Field(default_factory=Agent)
+
+    #Aceita "env_file: .env" ou uma lista de arquivos
+    @field_validator("env_file", mode="before")
+    @classmethod
+    def env_file_to_list(cls, value):
+        if value is None:
+            return []
+        return [value] if isinstance(value, str) else value
