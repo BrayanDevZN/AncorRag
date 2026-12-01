@@ -11,42 +11,52 @@ class QdrantManage(Client):
 
         super().__init__(url, key, collection, size)
 
-        self.points = []
+       
         self.thres = threshold
         self.limit = limit
         self.field = field
 
 
     #Cria o objeto do point
-    def create_point(self, vector:list, payload:dict) -> str:
+    def create_point(self, vector:list[list]|list, payload:list[dict]|dict)->PointStruct|list[PointStruct]:
 
-        logger.info("Creating point...")
-        id = str(uuid.uuid4())
+        if isinstance(vector, list[list]):
+            points = []
+            logger.info("Creating points...")
 
-        point = PointStruct(
-            id=id,
+            for vec, pay in zip(vector, payload):
+
+                point = PointStruct(
+                    id=str(uuid.uuid5()),
+                    vector=vec,
+                    payload=pay
+                )
+                points.append(point)
+
+            logger.success("Created points")
+
+            return points
+
+
+        return PointStruct(
+            id=str(uuid.uuid5()),
             vector=vector,
             payload=payload
         )
 
-        self.points.append(point)
+        
 
-        logger.success("Created point")
-
-        return id
-
+       
     #Insere os points
-    def insert_points(self) -> None:
+    def insert_points(self, points:PointStruct|list[PointStruct]) -> None:
 
         try:
 
-            if self.points:
-
+           
                 logger.info("Inserting points...")
 
-                self.client.upsert(collection_name=self.collection, points=self.points)
-                self.points.clear()
-
+                self.client.upsert(collection_name=self.collection, points=points)
+           
                 logger.success("Inserted points")
 
                 

@@ -1,0 +1,102 @@
+"Rota pra salvar os docs no banco"
+from fastapi import APIRouter, HTTPException, File, UploadFile, Request, Body
+from src.utils.manage import ManageUtils
+from src.database.manage import QdrantManage
+from src.logs import logger
+from pathlib import Path
+import os
+BASE_DIR = Path(__file__).resolve().parent.parent / "data"
+router = APIRouter(prefix="/documents",tags=["documents"])
+
+
+@router.post("/")
+async def upload(request:Request, file:UploadFile=File(...)):
+
+    try:
+
+        logger.info(f"Uploading {file.filename} to database...")
+
+
+        instance_db:QdrantManage = request.state.database
+        instance_util:ManageUtils = request.state.utils
+
+        content = await file.read()
+        content, vectors = instance_util.encode_content(file_name=file.filename, content=content)
+
+        points = instance_db.create_point(vector=vectors, payload=content)
+
+        instance_db.insert_points(points=points)
+
+        logger.success(f"{file.filename} uploaded successfully")
+
+        return {"status": True}
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=501,
+            detail=str(error)
+        )
+
+
+@router.post("/file/{filename}")
+async def upload_file(filename:str, request:Request):
+
+    try:
+
+        logger.info(f"Uploading {filename} to database...")
+
+
+        instance_db:QdrantManage = request.state.database
+        instance_util:ManageUtils = request.state.utils
+
+        path = BASE_DIR / filename
+        if not os.path.exists(path):
+            raise HTTPException(
+                status_code=405,
+                detail=f"{filename} not exists"
+            )
+
+        
+        with open(path, "rb", encoding="utf-8") as f:
+
+            content = f.read()
+
+        
+        content, vectors = instance_util.encode_content(file_name=filename, content=content)
+
+        points = instance_db.create_point(vector=vectors, payload=content)
+
+        instance_db.insert_points(points=points)
+
+        logger.success(f"{filename} uploaded successfully")
+
+        return {"status": True}
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=501,
+            detail=str(error)
+        )
+
+
+#Rota pra fazer query
+@router.get("/")
+async def query(request:Request, question:str = Body(), file:str|None=None, page:int|None=None):
+
+    try:
+
+
+        instance_db:QdrantManage = request.state.database
+        instance_util:ManageUtils = request.state.utils
+
+        vector = instance_util.encode(text=question)
+
+        query = instance_db.query(vector=vector, file=file, page=page)
+
+        return query 
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=501,
+            detail=str(error)
+        )

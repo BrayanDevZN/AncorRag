@@ -28,7 +28,7 @@ class Chunker:
             data = {
                 "file_name": self.name,
                 "page": count,
-                "content": page.extract_text(),
+                "text": page.extract_text(),
                 "created_at": str(datetime.now(timezone.utc))
             }
 
@@ -39,7 +39,7 @@ class Chunker:
     def _chunk_(self) -> None:
 
         docs = self.splitter.create_documents(
-            [p["content"] for p in self.content],
+            [p["text"] for p in self.content],
             metadatas=[{"file_name": p["file_name"], "page": p["page"], "created_at":p["created_at"]}
                        for p in self.content]
         )

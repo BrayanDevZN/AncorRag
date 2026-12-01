@@ -1,0 +1,113 @@
+"Rota pra salvar seus arquivos brutos"
+from fastapi import APIRouter, UploadFile, File, HTTPException
+from fastapi.responses import FileResponse
+from pathlib import Path 
+from src.logs import logger
+import io
+import os
+router = APIRouter(prefix="/files", tags=["files"])
+BASE_DIR = Path(__file__).resolve().parent.parent / "data"
+
+@router.post("/")
+async def upload(file: UploadFile = File(...)):
+    try:
+
+        logger.info(f"Uploading file {file.filename}...")
+
+        path = BASE_DIR / file.filename
+        data = await file.read()
+        path.write_bytes(data)
+
+        logger.success(f"Uploaded file {file.filename} successfully")
+        return {"status": True}
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=501,
+            detail=str(error)
+        )
+
+#Le o arqivo
+@router.get("/{file}")
+async def download(file:str, with_content:str|None=None):
+
+    try:
+
+        path = BASE_DIR / file
+
+        if not os.path.exists(path):
+
+            raise HTTPException(
+                status_code=405,
+                detail=f"{file} not found"
+            )
+
+        logger.info(f"Reading {file}...")
+
+        
+
+        if with_content is not None:
+
+            with open(path, "rb", encoding="utf-8") as f:
+
+                response = f.read()
+
+        else:
+
+            response = FileResponse(path, media_type="application/pdf", filename=path.name)
+
+        logger.success(f"Readed file {file}")
+
+        return response
+    except Exception as error:
+        raise HTTPException(
+            status_code=501, 
+            detail=str(error)
+        )
+
+# pega os nomes dos arquivos
+@router.get("/names")
+async def names() -> list[str]:
+    return sorted(p.name for p in BASE_DIR.iterdir() if p.is_file())
+
+#Deleta o documento
+@router.delete("/{file}")
+async def drop(file:str):
+
+    try:
+
+        logger.info(f"droping {file}...")
+
+        path = BASE_DIR / file 
+
+        if not os.path.exists(path):
+            raise HTTPException(
+                status_code=405,
+                detail=f"{file} not found"
+            )
+
+        os.remove(path)
+
+        logger.success(f"droped {file}")
+
+        return {"status": True}
+
+    except Exception as error:
+
+        raise HTTPException(
+            status_code=501,
+            detail=str(error)
+        )
+
+
+
+            
+
+        
+
+        
+
+        
+
+
+
