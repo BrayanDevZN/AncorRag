@@ -1,5 +1,4 @@
 aiosqlite==0.22.1
--e git+https://github.com/BrayanDevZN/AncorRag.git@0cdeec908f5e32973474e1f633f4d19182d6fbf6#egg=ancorrag
 annotated-doc==0.0.7
 annotated-types==0.8.0
 anyio==4.16.0

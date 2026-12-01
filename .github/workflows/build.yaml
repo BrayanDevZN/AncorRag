@@ -24,6 +24,10 @@ jobs:
             - name: install dependences
               run: pip install -r requirements.txt
 
+            - name: install module
+              run: pip install -e .
+              
+
             - name: create local server
               run: ancor -d run
             
