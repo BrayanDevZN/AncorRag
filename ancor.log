@@ -1,0 +1,25 @@
+[[90m[36mINFO[0m[0m] => [38;2;255;182;193mWatchGuardian._internal.logs.logs[0m | [93m2026-12-01 22:27:01.568044+00:00[0m | [36mUsing config rag.yaml[0m
+[[90m[36mINFO[0m[0m] => [38;2;255;182;193mWatchGuardian._internal.logs.logs[0m | [93m2026-12-01 22:27:01.568298+00:00[0m | [36mCreating objects...[0m
+[[90m[36mINFO[0m[0m] => [38;2;255;182;193mWatchGuardian._internal.logs.logs[0m | [93m2026-12-01 22:27:01.568364+00:00[0m | [36mCreating qdrant client...[0m
+[[90m[32mSUCCESS[0m[0m] => [38;2;255;182;193mWatchGuardian._internal.logs.logs[0m | [93m2026-12-01 22:27:01.594098+00:00[0m | [32mClient created successfully[0m
+[2026-12-01 19:27:01] [INFO] [sentence_transformers.base.model] No device provided, using cuda:0
+[2026-12-01 19:27:03] [INFO] [httpx2] HTTP Request: GET https://huggingface.co/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 "HTTP/1.1 200 OK"
+[2026-12-01 19:27:03] [INFO] [sentence_transformers.base.model] Loading SentenceTransformer model from sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2.
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 2684.38it/s]
+[2026-12-01 19:27:03] [INFO] [httpx2] HTTP Request: GET https://huggingface.co/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+[2026-12-01 19:27:03] [INFO] [httpx2] HTTP Request: GET https://huggingface.co/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+[2026-12-01 19:27:04] [INFO] [httpx2] HTTP Request: GET https://huggingface.co/api/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 "HTTP/1.1 200 OK"
+[2026-12-01 19:27:05] [INFO] [httpx2] HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen2.5-3B-Instruct "HTTP/1.1 200 OK"
+[2026-12-01 19:27:05] [INFO] [httpx2] HTTP Request: HEAD https://huggingface.co/Qwen/Qwen2.5-3B-Instruct/resolve/aa8e72537993ba99e69dfaafa59ed015b17504d1/config.json "HTTP/1.1 307 Temporary Redirect"
+[2026-12-01 19:27:05] [INFO] [httpx2] HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/Qwen/Qwen2.5-3B-Instruct/aa8e72537993ba99e69dfaafa59ed015b17504d1/config.json?%2FQwen%2FQwen2.5-3B-Instruct%2Fresolve%2Faa8e72537993ba99e69dfaafa59ed015b17504d1%2Fconfig.json=&etag=%2251b83fbd4e2d363b60235b9c8d494046a83c1cbf%22 "HTTP/1.1 200 OK"
+[2026-12-01 19:27:05] [INFO] [httpx2] HTTP Request: GET https://huggingface.co/api/resolve-cache/models/Qwen/Qwen2.5-3B-Instruct/aa8e72537993ba99e69dfaafa59ed015b17504d1/config.json?%2FQwen%2FQwen2.5-3B-Instruct%2Fresolve%2Faa8e72537993ba99e69dfaafa59ed015b17504d1%2Fconfig.json=&etag=%2251b83fbd4e2d363b60235b9c8d494046a83c1cbf%22 "HTTP/1.1 200 OK"
+[2026-12-01 19:27:05] [INFO] [httpx2] HTTP Request: HEAD https://huggingface.co/Qwen/Qwen2.5-3B-Instruct/resolve/aa8e72537993ba99e69dfaafa59ed015b17504d1/model.safetensors "HTTP/1.1 404 Not Found"
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[2026-12-01 19:27:05] [WARNING] [huggingface_hub.utils._http] Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[2026-12-01 19:27:06] [INFO] [httpx2] HTTP Request: HEAD https://huggingface.co/Qwen/Qwen2.5-3B-Instruct/resolve/aa8e72537993ba99e69dfaafa59ed015b17504d1/model.safetensors.index.json "HTTP/1.1 307 Temporary Redirect"
+[2026-12-01 19:27:06] [INFO] [httpx2] HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/Qwen/Qwen2.5-3B-Instruct/aa8e72537993ba99e69dfaafa59ed015b17504d1/model.safetensors.index.json?%2FQwen%2FQwen2.5-3B-Instruct%2Fresolve%2Faa8e72537993ba99e69dfaafa59ed015b17504d1%2Fmodel.safetensors.index.json=&etag=%2238047c6284a25427043f0ab040f623a2a20dd093%22 "HTTP/1.1 200 OK"
+[2026-12-01 19:27:06] [INFO] [httpx2] HTTP Request: GET https://huggingface.co/api/resolve-cache/models/Qwen/Qwen2.5-3B-Instruct/aa8e72537993ba99e69dfaafa59ed015b17504d1/model.safetensors.index.json?%2FQwen%2FQwen2.5-3B-Instruct%2Fresolve%2Faa8e72537993ba99e69dfaafa59ed015b17504d1%2Fmodel.safetensors.index.json=&etag=%2238047c6284a25427043f0ab040f623a2a20dd093%22 "HTTP/1.1 200 OK"
+[2026-12-01 19:27:06] [INFO] [httpx2] HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen2.5-3B-Instruct/tree/aa8e72537993ba99e69dfaafa59ed015b17504d1?recursive=true&expand=false "HTTP/1.1 200 OK"
+Fetching 2 files:   0%|          | 0/2 [00:00<?, ?it/s][2026-12-01 19:27:06] [INFO] [httpx2] HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen2.5-3B-Instruct/xet-read-token/aa8e72537993ba99e69dfaafa59ed015b17504d1 "HTTP/1.1 200 OK"
+/usr/lib/python3.14/multiprocessing/resource_tracker.py:475: UserWarning: resource_tracker: There appear to be 1 leaked semaphore objects to clean up at shutdown: {'/loky-211586-75s8yfgu'}
+  warnings.warn(

@@ -1,5 +1,6 @@
 "Rota pra salvar os docs no banco"
 from fastapi import APIRouter, HTTPException, File, UploadFile, Request, Body
+from fastapi.responses import JSONResponse
 from src.utils.manage import ManageUtils
 from src.database.manage import QdrantManage
 from src.agent.manage import AgentControl
@@ -95,14 +96,37 @@ async def query(request:Request, question:str = Body(), file:str|None=None, page
         vector = instance_util.encode(text=question)
 
         query = instance_db.query(vector=vector, file=file, page=page)
-        response_format = f"Query result: {query} | question: {question}"
+
+        if not query.points:
+            return JSONResponse(status_code=201, content="not found points")
+        
+        payload = [p.payload["content"] for p in query.points]
+        scores = [q.score for q in query.points]
+        response_format = f"Query result: {payload} | question: {question}"
         response = instance_agent.response(response_format)
         
+        data = {
+            "response": response,
+            "score": sum(scores) / len(scores)
+        }
+        
 
-        return response
+        return data
 
     except Exception as error:
         raise HTTPException(
             status_code=501,
             detail=str(error)
         )
+
+
+#Deleta os points
+@router.delete("/{filename}")
+async def delete(filename:str, request:Request):
+
+
+    instance_db:QdrantManage = request.app.state.instance_db
+    instance_db.delete(file_name=filename)
+
+    return {"status": True}
+

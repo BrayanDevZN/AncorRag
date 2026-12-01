@@ -4,15 +4,18 @@ from tests.common import client, run, show, SAMPLE
 FILE = "test_query.pdf"
 
 
-#A rota devolve o texto da resposta do agente (uma string em json)
-def _answer(response) -> str:
+#A rota devolve {"response": texto do agente, "score": media dos scores dos trechos}
+def _answer(response) -> dict:
 
-    answer = response.json()
+    data = response.json()
 
-    assert isinstance(answer, str)
-    assert answer.strip()
+    assert isinstance(data, dict)
+    assert isinstance(data["response"], str)
+    assert data["response"].strip()
+    assert isinstance(data["score"], float)
+    assert 0 <= data["score"] <= 1
 
-    return answer
+    return data
 
 
 def test_query():
@@ -47,15 +50,15 @@ def test_query_by_page():
     _answer(response)
 
 
-#Sem trechos para o arquivo, o agente deve dizer que nao encontrou (sem inventar)
+#Sem trechos para o arquivo, a rota devolve 201 com "not found points" (nao chama o agente)
 def test_query_without_passages():
 
     response = client.query("quanto custa o cafe expresso?", file="test_nao_existe.pdf")
 
     show(response)
 
-    assert response.status_code == 200
-    _answer(response)
+    assert response.status_code == 201
+    assert response.json() == "not found points"
 
 
 if __name__ == "__main__":

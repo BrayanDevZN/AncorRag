@@ -1,5 +1,5 @@
 from .connect import Client 
-from qdrant_client.models import PointStruct, Filter,  MatchValue, FieldCondition, PointIdsList
+from qdrant_client.models import PointStruct, Filter,  MatchValue, FieldCondition, FilterSelector
 from src.logs import logger
 from src.exceptions import DatabaseError
 import uuid
@@ -66,7 +66,7 @@ class QdrantManage(Client):
             raise DatabaseError(error)
 
     #Cria a query
-    def query(self, vector:list, file:str|None=None, page:int|None=None) -> list:
+    def query(self, vector:list, file:str|None=None, page:int|None=None):
 
         try: 
 
@@ -102,13 +102,19 @@ class QdrantManage(Client):
             raise DatabaseError(error)
 
 
-    def delete(self, id:str) -> None:
+    def delete(self, file_name:str) -> None:
 
         logger.info("Droping point...")
 
         self.client.delete(
             collection_name=self.collection,
-            points_selector=PointIdsList(points=[id])
+            points_selector=FilterSelector(
+                filter=Filter(
+                    must=[
+                        FieldCondition(key="file_name", match=MatchValue(value=file_name))
+                    ]
+                )
+            )
         
         )
 

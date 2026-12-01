@@ -25,3 +25,9 @@ class Documents(Base):
 
         return self._send(method="GET", path="documents/", body=question,
                           query={"file": file, "page": page}, timeout=timeout)
+
+
+    #Apaga do banco os trechos de um arquivo (não apaga o arquivo guardado em /files)
+    def delete_document(self, filename:str) -> requests.Response:
+
+        return self._send(method="DELETE", path="documents/{filename}", params={"filename": filename})

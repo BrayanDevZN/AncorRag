@@ -64,7 +64,7 @@
  pergunta ──► embedding ──► busca por similaridade ──► trechos + arquivo + página
                                                               │
                                                               ▼
-                                   agente (Qwen 3B local) ──► resposta com as fontes
+                                   agente (Qwen 3B local) ──► resposta + score médio
 ```
 
 1. **Upload:** o PDF chega por `POST /documents/` (ou já está guardado em `/files`).
@@ -72,7 +72,7 @@
 3. **Embedding:** o `sentence-transformers` (`paraphrase-multilingual-MiniLM-L12-v2`, 384 dimensões) transforma cada trecho em um vetor.
 4. **Armazenamento:** os vetores vão para uma collection do Qdrant. Sem `url` no yaml, o Qdrant roda em disco (`src/data/db`); com `url`, usa um servidor.
 5. **Busca:** a pergunta vira vetor e o Qdrant devolve os trechos mais próximos (`limit` e `score` configuráveis), com filtro opcional por arquivo e página.
-6. **Resposta:** o agente recebe os trechos e a pergunta e responde só com base neles, citando arquivo e página. O comportamento dele está em [`src/agent/prompt.md`](src/agent/prompt.md). Sem `agent.base_url`, o modelo roda local com `transformers`; com `base_url`, usa qualquer servidor compatível com a API da OpenAI.
+6. **Resposta:** o agente recebe os textos dos trechos e a pergunta e responde só com base neles. O comportamento dele está em [`src/agent/prompt.md`](src/agent/prompt.md). Sem `agent.base_url`, o modelo roda local com `transformers`; com `base_url`, usa qualquer servidor compatível com a API da OpenAI.
 
 Toda requisição passa por um middleware que exige `Authorization: Bearer <api_key>` e aplica limite de requisições por IP e global (por minuto).
 
@@ -217,7 +217,7 @@ agent:
 | `base_url` | vazio | Vazio = local. Se vazio, lê a variável `agent_base_url`. Aceita `"{NOME}"`. |
 | `agent_api_key` | vazio | Chave do servidor, se ele exigir (servidores locais como o Ollama não exigem). Se vazio, lê a variável `agent_api_key`. Aceita `"{NOME}"`. |
 
-O comportamento do agente (só responder com base nos trechos, citar arquivo e página) está em [`src/agent/prompt.md`](src/agent/prompt.md).
+O comportamento do agente (só responder com base nos trechos) está em [`src/agent/prompt.md`](src/agent/prompt.md).
 
 #### `config` (obrigatório)
 
@@ -318,7 +318,7 @@ Todas as rotas pedem o header `Authorization: Bearer <api_key>`.
 | `DELETE` | `/files/{file}` | Apaga um arquivo |
 | `POST` | `/documents/` | Envia um PDF, divide e salva no banco |
 | `POST` | `/documents/file/{filename}` | Salva no banco um arquivo que já está em `/files` |
-| `GET` | `/documents/?file=&page=` | Pergunta aos documentos. O corpo é a pergunta, como texto JSON, e a resposta é o texto gerado pelo agente |
+| `GET` | `/documents/?file=&page=` | Pergunta aos documentos. O corpo é a pergunta, como texto JSON, e a resposta é `{"response": texto do agente, "score": média dos scores dos trechos}` |
 
 ```bash
 curl -H "Authorization: Bearer $API_KEY" -F "file=@manual.pdf" http://localhost:8000/documents/
@@ -342,7 +342,7 @@ client.add(path="manual.pdf")                      # lê o arquivo e envia
 client.add(name="manual.pdf", content=pdf_bytes)   # ou envia bytes brutos
 
 resposta = client.query("quanto custa o café expresso?", file="manual.pdf", page=2)
-print(resposta.json())                             # texto do agente, com as fontes
+print(resposta.json())                             # {"response": texto do agente, "score": média dos scores}
 
 client.upload(path="manual.pdf")                   # guarda o arquivo bruto
 client.names().json()                              # ["manual.pdf"]

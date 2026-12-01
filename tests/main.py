@@ -9,7 +9,9 @@ DIR = Path(__file__).resolve().parent
 #Pega os arquivos test_*.py (pode filtrar pelo nome: python -m tests.main files)
 def get_files(filters: list[str]) -> list[str]:
 
-    names = sorted(path.stem for path in DIR.glob("test_*.py"))
+    #Os testes de delete rodam por último, depois de todo o resto
+    names = sorted((path.stem for path in DIR.glob("test_*.py")),
+                   key=lambda name: ("delete" in name, name))
 
     if filters:
         names = [name for name in names if any(f in name for f in filters)]

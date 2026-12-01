@@ -1,5 +1,5 @@
 "Rota pra salvar seus arquivos brutos"
-from fastapi import APIRouter, UploadFile, File, HTTPException
+from fastapi import APIRouter, UploadFile, File, HTTPException, Request
 from fastapi.responses import FileResponse, Response
 from pathlib import Path 
 from src.logs import logger
@@ -70,7 +70,7 @@ async def download(file:str, with_content:str|None=None):
 
 #Deleta o documento
 @router.delete("/{file}")
-async def drop(file:str):
+async def drop(file:str, request:Request):
 
     try:
 
@@ -85,6 +85,9 @@ async def drop(file:str):
             )
 
         os.remove(path)
+
+        instance_db = request.app.state.instance_db
+        instance_db.delete(file_name=file)
 
         logger.success(f"droped {file}")
 
