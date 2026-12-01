@@ -4,7 +4,7 @@ from sentence_transformers import SentenceTransformer
 from src.exceptions import EncodeError
 class Sentence:
 
-    def __init__(self, model:str)->None:
+    def __init__(self, model:str="sentence-transformers/all-MiniLM-L6-v2")->None:
         self.model = SentenceTransformer(model)
 
     def encode(self, text:str) -> list:
