@@ -4,10 +4,23 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ancor"
-version = "0.1.0"
+version = "0.1.1"
+description = "API de RAG para PDFs: Qdrant, embeddings e um agente local ou compatível com a API da OpenAI"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
+authors = [{ name = "Brayan" }]
+keywords = ["rag", "pdf", "qdrant", "fastapi", "embeddings", "llm"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Framework :: FastAPI",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 
-# pip install ancor -> instala o cliente (src.client) e o cli (comando ancor)
+# pip install ancor -> instala o servidor, o cliente (src.client) e o cli (comando ancor)
+# O agente por API (base_url no yaml: LM Studio, Ollama, OpenAI...) já vem incluído.
 dependencies = [
     "requests",
     "WatchGuardian",
@@ -19,14 +32,32 @@ dependencies = [
     "python-dotenv",
     "qdrant-client",
     "sentence-transformers",
+    "langchain-core",
+    "langchain-openai",
     "langchain-text-splitters",
     "pypdf",
     "python-multipart",
 ]
 
+[project.optional-dependencies]
+# pip install "ancor[local]" -> roda o modelo do agente na própria máquina (sem base_url no yaml)
+local = [
+    "transformers",
+    "torch",
+]
+
+[project.urls]
+Homepage = "https://github.com/BrayanDevZN/AncorRag"
+Repository = "https://github.com/BrayanDevZN/AncorRag"
+Issues = "https://github.com/BrayanDevZN/AncorRag/issues"
+
 [project.scripts]
 ancor = "src.cli:app"
 
 [tool.setuptools.packages.find]
-include = ["src*"]
+include = ["src*", "ancor*"]
 namespaces = true
+
+# Arquivos que não são .py e precisam ir dentro do pacote
+[tool.setuptools.package-data]
+"src.agent" = ["prompt.md"]

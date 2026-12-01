@@ -2,7 +2,7 @@
 import json
 import sys
 from pathlib import Path
-from src.client.manage import Manage
+from ancor import Manage
 
 URL = "http://127.0.0.1:8000"
 API_KEY = "dev-local-key"

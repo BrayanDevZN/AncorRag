@@ -1,6 +1,6 @@
 "Caso de uso: guardar o arquivo bruto no servidor"
 from tests.common import client, run, show, SAMPLE
-from src.exceptions import ClientAncorError
+from ancor import ClientAncorError
 
 
 def test_upload_by_path():

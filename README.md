@@ -81,13 +81,65 @@ Toda requisição passa por um middleware que exige `Authorization: Bearer <api_
 Requer Python 3.12 ou superior.
 
 ```bash
+pip install ancor
+```
+
+Isso traz o servidor, o comando `ancor` e o cliente Python (`import ancor`). Na primeira execução, o modelo de embeddings é baixado do Hugging Face.
+
+Para rodar o modelo do agente na própria máquina (sem `base_url` no yaml), instale também o extra `local`, que puxa `transformers` e `torch`:
+
+```bash
+pip install "ancor[local]"
+```
+
+Para mexer no código:
+
+```bash
 git clone https://github.com/BrayanDevZN/AncorRag.git
 cd AncorRag
 python -m venv .venv && source .venv/bin/activate
 pip install -e .
 ```
 
-A instalação traz o servidor, o comando `ancor` e o cliente Python. Na primeira execução, o modelo de embeddings é baixado do Hugging Face.
+## Início rápido
+
+**1. Suba um modelo para o agente.** O jeito mais simples é o [LM Studio](https://lmstudio.ai) (ou Ollama), que serve uma API compatível com a da OpenAI:
+
+```bash
+lms server start                          # LM Studio, porta 1234
+lms load qwen2.5-vl-3b-instruct -y        # carrega o modelo
+```
+
+**2. Crie o `rag.yaml`** apontando para ele (veja todos os campos em [Configuração](#configuração)):
+
+```yaml
+database: {}
+agent:
+  base_url: http://localhost:1234/v1
+  model_name: qwen2.5-vl-3b-instruct
+config:
+  api_key: minha-chave
+```
+
+**3. Suba a API:**
+
+```bash
+ancor -d run
+```
+
+**4. Use pelo Python:**
+
+```python
+from ancor import Client
+
+client = Client(url="http://localhost:8000", api_key="minha-chave")
+
+client.add(path="manual.pdf")                     # lê o PDF, divide em trechos e guarda no banco
+
+resposta = client.query("quanto custa o café expresso?").json()
+print(resposta["response"])                       # o que o agente respondeu
+print(resposta["score"])                          # similaridade média dos trechos usados (0 a 1)
+```
 
 ## Configuração
 
@@ -315,9 +367,10 @@ Todas as rotas pedem o header `Authorization: Bearer <api_key>`.
 | `POST` | `/files/` | Guarda um arquivo bruto no servidor |
 | `GET` | `/files/names` | Lista os arquivos guardados |
 | `GET` | `/files/{file}` | Baixa um arquivo (`?with_content=true` devolve os bytes) |
-| `DELETE` | `/files/{file}` | Apaga um arquivo |
+| `DELETE` | `/files/{file}` | Apaga um arquivo e também os trechos dele no banco |
 | `POST` | `/documents/` | Envia um PDF, divide e salva no banco |
 | `POST` | `/documents/file/{filename}` | Salva no banco um arquivo que já está em `/files` |
+| `DELETE` | `/documents/{filename}` | Apaga do banco os trechos de um arquivo (não apaga o arquivo de `/files`) |
 | `GET` | `/documents/?file=&page=` | Pergunta aos documentos. O corpo é a pergunta, como texto JSON, e a resposta é `{"response": texto do agente, "score": média dos scores dos trechos}` |
 
 ```bash
@@ -325,37 +378,66 @@ curl -H "Authorization: Bearer $API_KEY" -F "file=@manual.pdf" http://localhost:
 
 curl -X GET -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
      -d '"quanto custa o café expresso?"' "http://localhost:8000/documents/?file=manual.pdf&page=2"
+
+curl -X DELETE -H "Authorization: Bearer $API_KEY" http://localhost:8000/documents/manual.pdf
 ```
+
+Se a busca não achar nenhum trecho (por exemplo, `file` inexistente ou nada acima do `search.score`), a rota de pergunta responde `201` com o texto `"not found points"`, sem chamar o agente.
+
+Toda resposta traz o header `X-Process-Time-Ms` com a latência no servidor, e cada requisição vira uma linha no log com método, rota, status, tempo e IP, por exemplo `GET /documents/ -> 200 in 2310 ms (from 127.0.0.1)`.
 
 ### Cliente Python
 
-O pacote traz um cliente que já envia a api key em todas as chamadas.
+O pacote traz um cliente que já envia a api key em todas as chamadas. Importe com `import ancor`:
 
 ```python
-from src.client.manage import Manage
+from ancor import Client, ClientAncorError
 
-client = Manage(url="http://localhost:8000", api_key="minha-chave")
+client = Client(url="http://localhost:8000", api_key="minha-chave")
 
 client.health()                                    # testa a conexão (tenta 3 vezes)
 
+# Documentos (banco vetorial)
 client.add(path="manual.pdf")                      # lê o arquivo e envia
 client.add(name="manual.pdf", content=pdf_bytes)   # ou envia bytes brutos
+client.add_from_storage("manual.pdf")              # salva no banco um arquivo já guardado em /files
+client.delete_document("manual.pdf")               # apaga os trechos do arquivo no banco
 
 resposta = client.query("quanto custa o café expresso?", file="manual.pdf", page=2)
-print(resposta.json())                             # {"response": texto do agente, "score": média dos scores}
+dados = resposta.json()                            # {"response": "...", "score": 0.75}
 
-client.upload(path="manual.pdf")                   # guarda o arquivo bruto
+# Arquivos brutos
+client.upload(path="manual.pdf")                   # guarda o arquivo no servidor
 client.names().json()                              # ["manual.pdf"]
 client.download("manual.pdf").content
-client.delete("manual.pdf")
-client.add_from_storage("manual.pdf")              # salva no banco um arquivo já guardado
+client.delete("manual.pdf")                        # apaga o arquivo e os trechos dele no banco
 ```
 
-Os métodos devolvem a `requests.Response`. O `query` espera até 300 s por padrão (`timeout=`). Erros de rede ou de uso viram `ClientAncorError`.
+| Método | O que faz |
+|---|---|
+| `health()` | Testa a conexão com a API |
+| `add(path=...)` / `add(name=, content=)` | Lê o PDF, divide e salva no banco |
+| `add_from_storage(filename)` | Salva no banco um arquivo que já está em `/files` |
+| `query(question, file=None, page=None, timeout=300)` | Pergunta aos documentos. `file` e `page` filtram a busca |
+| `delete_document(filename)` | Apaga do banco os trechos de um arquivo |
+| `upload(path=...)` / `upload(name=, content=)` | Guarda o arquivo bruto no servidor |
+| `names()` | Lista os arquivos guardados |
+| `download(file, with_content=False)` | Baixa um arquivo |
+| `delete(file)` | Apaga o arquivo e os trechos dele no banco |
+
+Os métodos devolvem a `requests.Response`. O `query` espera até 300 s por padrão (`timeout=`). Erros de rede ou de uso viram `ClientAncorError`:
+
+```python
+try:
+    client.query("pergunta")
+except ClientAncorError as error:
+    print(error)
+```
 
 ## Estrutura
 
 ```
+ancor/                # biblioteca pública: import ancor (Client, Manage, ClientAncorError)
 src/
 ├── cli.py            # comando ancor
 ├── server.py         # monta o FastAPI (objetos, rotas, middleware, uvicorn)
@@ -364,7 +446,7 @@ src/
 ├── database/         # Qdrant: conexão, inserção e busca
 ├── agent/            # agente que responde (local ou API) e prompt.md
 ├── utils/            # leitura do PDF, chunks e embeddings
-├── midlleware/       # api key e rate limit
+├── midlleware/       # api key, rate limit e latência
 ├── handles/          # rotas: /documents, /files, /health
 └── client/           # cliente Python (um arquivo por rota)
 tests/                # um arquivo por caso de uso + main.py
@@ -372,13 +454,15 @@ tests/                # um arquivo por caso de uso + main.py
 
 ## Testes
 
-Os testes chamam a API de verdade pelo cliente, então o servidor precisa estar rodando em `http://127.0.0.1:8000` com a chave `dev-local-key` (a do `rag.yaml` de exemplo).
+Os testes chamam a API de verdade pelo cliente publicado (`from ancor import ...`, a lib instalada com `pip install ancor`, não a pasta `ancor/` do repositório), então o servidor precisa estar rodando em `http://127.0.0.1:8000` com a chave `dev-local-key` (a do `rag.yaml` de exemplo).
 
 ```bash
 ancor -d run                       # sobe o servidor em segundo plano
 python -m tests.main               # roda todos os arquivos de teste
 python -m tests.main health files  # só os arquivos cujo nome contém essas palavras
 ```
+
+Os testes de `delete` rodam por último.
 
 Cada teste imprime a resposta retornada. Se algum falhar, o erro é levantado e a execução para. O `tests/sample.pdf` é um PDF fictício de 3 páginas usado nos testes.
 
