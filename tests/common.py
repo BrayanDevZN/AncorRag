@@ -1,4 +1,6 @@
 "Itens compartilhados pelos testes (servidor local rodando: ancor run)"
+import json
+import sys
 from pathlib import Path
 from src.client.manage import Manage
 
@@ -17,20 +19,42 @@ def run(*tests) -> None:
         print(f"ok  {test.__name__}")
 
 
+#Cores do terminal (somem se a saída não for um terminal)
+_TTY = sys.stdout.isatty()
+GREEN, RED, CYAN, DIM, BOLD, RESET = ("\033[32m", "\033[31m", "\033[36m", "\033[2m", "\033[1m", "\033[0m") if _TTY else ("",) * 6
+
+
 #Printa o resultado retornado pelo cliente
+#Se for a resposta de uma query, mostra o texto e o score
 def show(response) -> None:
+
+    status = response.status_code
+    color = GREEN if status < 400 else RED
+
+    print(f"\n  {BOLD}{response.request.method}{RESET} {response.url}  {color}{status}{RESET}")
 
     kind = response.headers.get("content-type", "")
 
-    if "json" in kind:
-        body = response.text
-    elif "text" in kind:
-        body = response.text
-    else:
-        body = f"<{len(response.content)} bytes>"
+    if "json" not in kind and "text" not in kind:
+        print(f"  {DIM}<{len(response.content)} bytes>{RESET}")
+        return
+
+    try:
+        data = response.json()
+    except ValueError:
+        data = response.text
+
+    if isinstance(data, dict) and "response" in data:
+        print(f"  {CYAN}resposta{RESET}  {data['response']}")
+
+        if data.get("score") is not None:
+            print(f"  {CYAN}score{RESET}    {data['score']:.4f}")
+
+        return
+
+    body = json.dumps(data, ensure_ascii=False) if not isinstance(data, str) else data
 
     if len(body) > 500:
         body = body[:500] + "..."
 
-    print(f"  {response.request.method} {response.url} -> {response.status_code}")
-    print(f"  {body}")
+    print(f"  {DIM}{body}{RESET}")
