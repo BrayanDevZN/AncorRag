@@ -1,4 +1,6 @@
 aiosqlite==0.22.1
+-e git+https://github.com/BrayanDevZN/AncorRag.git@d8e99e076dc2f9faf41b2b2f121fa378d3d8f323#egg=ancor
+-e git+https://github.com/BrayanDevZN/AncorRag.git@d8e99e076dc2f9faf41b2b2f121fa378d3d8f323#egg=ancorrag
 annotated-doc==0.0.7
 annotated-types==0.8.0
 anyio==4.16.0
@@ -28,11 +30,13 @@ huggingface_hub==2.5.0
 hyperframe==6.1.0
 idna==3.20
 Jinja2==3.1.6
+jiter==0.19.0
 joblib==1.6.0
 jsonpatch==1.48
 jsonpointer==3.12
 langchain==1.5.2
 langchain-core==1.8.5
+langchain-openai==1.8.5
 langchain-protocol==0.0.22
 langchain-text-splitters==1.2.0
 langgraph==1.2.24
@@ -62,6 +66,7 @@ nvidia-nccl-cu13==2.30.7
 nvidia-nvjitlink==13.5.37
 nvidia-nvshmem-cu13==3.7.2
 nvidia-nvtx==13.2.86
+openai==3.61.0
 opentelemetry-api==1.45.1
 orjson==3.13.0
 ormsgpack==1.13.1
@@ -94,6 +99,7 @@ starlette==1.10.0
 sympy==1.14.0
 tenacity==9.2.1
 threadpoolctl==3.8.0
+tiktoken==0.14.0
 tokenizers==0.23.3
 torch==2.15.0
 tqdm==4.70.1
