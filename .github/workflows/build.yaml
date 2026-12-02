@@ -25,7 +25,7 @@ jobs:
               run: pip install -r requirements.txt
 
             - name: install module
-              run: pip install -e .
+              run: pip install .
               
 
             - name: create local server
