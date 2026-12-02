@@ -372,6 +372,8 @@ Todas as rotas pedem o header `Authorization: Bearer <api_key>`.
 | `POST` | `/documents/file/{filename}` | Salva no banco um arquivo que já está em `/files` |
 | `DELETE` | `/documents/{filename}` | Apaga do banco os trechos de um arquivo (não apaga o arquivo de `/files`) |
 | `GET` | `/documents/?file=&page=` | Pergunta aos documentos. O corpo é a pergunta, como texto JSON, e a resposta é `{"response": texto do agente, "score": média dos scores dos trechos}` |
+| `POST` | `/embendings/` | Gera os embeddings de uma lista de textos. O corpo é a lista, em JSON, e a resposta é `{texto: vetor}` (textos repetidos viram uma chave só) |
+| `GET` | `/embendings/` | Compara dois textos. O corpo é `{"text": ..., "check_text": ...}` e a resposta é a similaridade de cosseno, um número perto de 1 quando são parecidos |
 
 ```bash
 curl -H "Authorization: Bearer $API_KEY" -F "file=@manual.pdf" http://localhost:8000/documents/
@@ -380,7 +382,15 @@ curl -X GET -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/js
      -d '"quanto custa o café expresso?"' "http://localhost:8000/documents/?file=manual.pdf&page=2"
 
 curl -X DELETE -H "Authorization: Bearer $API_KEY" http://localhost:8000/documents/manual.pdf
+
+curl -X POST -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
+     -d '["cafeteria", "expresso"]' http://localhost:8000/embendings/
+
+curl -X GET -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
+     -d '{"text": "quanto custa o café?", "check_text": "qual o preço do expresso?"}' http://localhost:8000/embendings/
 ```
+
+As rotas de `/embendings` usam o mesmo modelo de embeddings do `model` no yaml (o que vai para o Qdrant), então os vetores e os scores são comparáveis com os da busca.
 
 Se a busca não achar nenhum trecho (por exemplo, `file` inexistente ou nada acima do `search.score`), a rota de pergunta responde `201` com o texto `"not found points"`, sem chamar o agente.
 
@@ -406,6 +416,11 @@ client.delete_document("manual.pdf")               # apaga os trechos do arquivo
 dados = client.query("quanto custa o café expresso?", file="manual.pdf", page=2)
                                                    # {"response": "...", "score": 0.75}
 
+# Embeddings
+vetores = client.embendings(["cafeteria", "expresso"])   # {"cafeteria": [...384 floats], "expresso": [...]}
+nota = client.similarity("quanto custa o café?", "qual o preço do expresso?")
+                                                   # 0.7... (cosseno: perto de 1 = parecido)
+
 # Arquivos brutos
 client.upload(path="manual.pdf")                   # guarda o arquivo no servidor
 client.names()                                     # ["manual.pdf"]
@@ -420,6 +435,8 @@ client.delete("manual.pdf")                        # apaga o arquivo e os trecho
 | `add_from_storage(filename)` | Salva no banco um arquivo que já está em `/files` |
 | `query(question, file=None, page=None, timeout=300)` | Pergunta aos documentos. `file` e `page` filtram a busca |
 | `delete_document(filename)` | Apaga do banco os trechos de um arquivo |
+| `embendings(texts)` | Gera os embeddings de uma lista de textos e devolve `{texto: vetor}` |
+| `similarity(text, check_text)` | Similaridade de cosseno entre dois textos (`float`) |
 | `upload(path=...)` / `upload(name=, content=)` | Guarda o arquivo bruto no servidor |
 | `names()` | Lista os arquivos guardados |
 | `download(file, with_content=False)` | Baixa um arquivo |
@@ -447,7 +464,7 @@ src/
 ├── agent/            # agente que responde (local ou API) e prompt.md
 ├── utils/            # leitura do PDF, chunks e embeddings
 ├── midlleware/       # api key, rate limit e latência
-├── handles/          # rotas: /documents, /files, /health
+├── handles/          # rotas: /documents, /files, /embendings, /health
 └── client/           # cliente Python (um arquivo por rota)
 tests/                # um arquivo por caso de uso + main.py
 ```
@@ -460,6 +477,7 @@ Os testes chamam a API de verdade pelo cliente publicado (`from ancor import ...
 ancor -d run                       # sobe o servidor em segundo plano
 python -m tests.main               # roda todos os arquivos de teste
 python -m tests.main health files  # só os arquivos cujo nome contém essas palavras
+python -m tests.main embend        # só os testes de embeddings e similaridade
 ```
 
 Os testes de `delete` rodam por último.
