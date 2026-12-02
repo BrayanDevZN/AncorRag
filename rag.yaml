@@ -1,6 +1,6 @@
 # Configuração local do ancorrag.
 # Sem `url` no database, o Qdrant roda em disco (src/data/db), sem servidor externo.
-# Sem `base_url` no agent, o modelo roda local (transformers).
+# Com `base_url` no agent, usa o servidor compatível com a OpenAI (LM Studio). Sem ele, roda local (transformers).
 
 database:
   collection_name: rag_data
@@ -18,7 +18,8 @@ search:
 model: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2   # embeddings
 
 agent:
-  model_name: Qwen/Qwen2.5-3B-Instruct   # baixado do Hugging Face e rodado local
+  base_url: http://localhost:1234/v1   # LM Studio (sem chave, o servidor local não exige)
+  model_name: qwen2.5-vl-3b-instruct   # nome do modelo carregado no LM Studio
   max_tokens: 400
 
 config:
