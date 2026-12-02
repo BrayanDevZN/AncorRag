@@ -7,6 +7,9 @@ from ancor import AncorClient, ClientAncorError
 URL = "http://127.0.0.1:8000"
 API_KEY = "dev-local-key"
 SAMPLE = Path(__file__).resolve().parent / "sample.pdf"
+SAMPLE_CSV = Path(__file__).resolve().parent / "sample.csv"
+SAMPLE_MD = Path(__file__).resolve().parent / "sample.md"
+SAMPLE_TXT = Path(__file__).resolve().parent / "sample.txt"
 
 client = AncorClient(url=URL, api_key=API_KEY)
 

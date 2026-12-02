@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  API de RAG para PDFs: envie documentos, o ancor divide em trechos, gera embeddings e guarda no Qdrant.<br>
+  API de RAG para documentos (PDF, Markdown, CSV e TXT): envie arquivos, o ancor divide em trechos, gera embeddings e guarda no Qdrant.<br>
   Depois é só perguntar: ele busca os trechos mais parecidos e um modelo de linguagem responde com base neles.<br>
   Roda 100% local, sem serviço externo.
 </p>
@@ -13,7 +13,7 @@
 <p align="center">
   <a href="https://github.com/BrayanDevZN/AncorRag/actions/workflows/build.yaml"><img alt="CI" src="https://github.com/BrayanDevZN/AncorRag/actions/workflows/build.yaml/badge.svg"></a>
   <img alt="100% local" src="https://img.shields.io/badge/100%25-local-2ECC71?style=for-the-badge">
-  <img alt="RAG" src="https://img.shields.io/badge/RAG-PDF-FF6F00?style=for-the-badge">
+  <img alt="RAG" src="https://img.shields.io/badge/RAG-PDF_MD_CSV_TXT-FF6F00?style=for-the-badge">
 </p>
 
 <p align="center">
@@ -57,7 +57,7 @@
 ## Como funciona
 
 ```
- PDF ──► pypdf ──► chunks ──► embeddings ──► Qdrant
+ arquivo ──► leitor ──► chunks ──► embeddings ──► Qdrant
          (texto     (400 chars,  (MiniLM        (cosseno)
          por página) overlap 60)  multilíngue)        │
                                                       ▼
@@ -67,8 +67,8 @@
                                    agente (Qwen 3B local) ──► resposta + score médio
 ```
 
-1. **Upload:** o PDF chega por `POST /documents/` (ou já está guardado em `/files`).
-2. **Leitura e divisão:** o `pypdf` extrai o texto de cada página e o `RecursiveCharacterTextSplitter` do LangChain corta em trechos, guardando `file_name`, `page` e `created_at`.
+1. **Upload:** o arquivo chega por `POST /documents/` (ou já está guardado em `/files`). Os tipos aceitos são `.pdf`, `.md`, `.csv` e `.txt`, escolhidos pela extensão do nome.
+2. **Leitura e divisão:** no PDF, o `pypdf` extrai o texto de cada página; nos outros tipos, os bytes são lidos como texto UTF-8. O `RecursiveCharacterTextSplitter` do LangChain corta em trechos, guardando `file_name` e `created_at`, mais `page` quando o arquivo é PDF (md, csv e txt não têm página).
 3. **Embedding:** o `sentence-transformers` (`paraphrase-multilingual-MiniLM-L12-v2`, 384 dimensões) transforma cada trecho em um vetor.
 4. **Armazenamento:** os vetores vão para uma collection do Qdrant. Sem `url` no yaml, o Qdrant roda em disco (`src/data/db`); com `url`, usa um servidor.
 5. **Busca:** a pergunta vira vetor e o Qdrant devolve os trechos mais próximos (`limit` e `score` configuráveis), com filtro opcional por arquivo e página.
@@ -134,7 +134,7 @@ from ancor import AncorClient
 
 client = AncorClient(url="http://localhost:8000", api_key="minha-chave")
 
-client.add(path="manual.pdf")                     # lê o PDF, divide em trechos e guarda no banco
+client.add(path="manual.pdf")                     # lê o arquivo, divide em trechos e guarda no banco
 
 resposta = client.query("quanto custa o café expresso?")
 print(resposta["response"])                       # o que o agente respondeu
@@ -368,7 +368,7 @@ Todas as rotas pedem o header `Authorization: Bearer <api_key>`.
 | `GET` | `/files/names` | Lista os arquivos guardados |
 | `GET` | `/files/{file}` | Baixa um arquivo (`?with_content=true` devolve os bytes) |
 | `DELETE` | `/files/{file}` | Apaga um arquivo e também os trechos dele no banco |
-| `POST` | `/documents/` | Envia um PDF, divide e salva no banco |
+| `POST` | `/documents/` | Envia um arquivo (`.pdf`, `.md`, `.csv` ou `.txt`), divide e salva no banco |
 | `POST` | `/documents/file/{filename}` | Salva no banco um arquivo que já está em `/files` |
 | `DELETE` | `/documents/{filename}` | Apaga do banco os trechos de um arquivo (não apaga o arquivo de `/files`) |
 | `GET` | `/documents/?file=&page=` | Pergunta aos documentos. O corpo é a pergunta, como texto JSON, e a resposta é `{"response": texto do agente, "score": média dos scores dos trechos}` |
@@ -392,6 +392,8 @@ curl -X GET -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/js
 
 As rotas de `/embendings` usam o mesmo modelo de embeddings do `model` no yaml (o que vai para o Qdrant), então os vetores e os scores são comparáveis com os da busca.
 
+**Tipos de arquivo.** O tipo vem da extensão do nome: `.pdf`, `.md`, `.csv` e `.txt`. O PDF guarda o número da página em cada trecho (dá para filtrar com `page=`); os outros guardam só `file_name` e `created_at`, então filtre pela pergunta com `file=`. Os arquivos de texto são lidos como UTF-8. No download (`GET /files/{file}`), o `Content-Type` acompanha a extensão: `application/pdf`, `text/markdown`, `text/csv` ou `text/plain`.
+
 Se a busca não achar nenhum trecho (por exemplo, `file` inexistente ou nada acima do `search.score`), a rota de pergunta responde `201` com o texto `"not found points"`, sem chamar o agente.
 
 Toda resposta traz o header `X-Process-Time-Ms` com a latência no servidor, e cada requisição vira uma linha no log com método, rota, status, tempo e IP, por exemplo `GET /documents/ -> 200 in 2310 ms (from 127.0.0.1)`.
@@ -408,7 +410,7 @@ client = AncorClient(url="http://localhost:8000", api_key="minha-chave")
 client.health()                                    # testa a conexão (tenta 3 vezes)
 
 # Documentos (banco vetorial)
-client.add(path="manual.pdf")                      # lê o arquivo e envia
+client.add(path="manual.pdf")                      # lê o arquivo e envia (.pdf, .md, .csv ou .txt)
 client.add(name="manual.pdf", content=pdf_bytes)   # ou envia bytes brutos
 client.add_from_storage("manual.pdf")              # salva no banco um arquivo já guardado em /files
 client.delete_document("manual.pdf")               # apaga os trechos do arquivo no banco
@@ -424,14 +426,14 @@ nota = client.similarity("quanto custa o café?", "qual o preço do expresso?")
 # Arquivos brutos
 client.upload(path="manual.pdf")                   # guarda o arquivo no servidor
 client.names()                                     # ["manual.pdf"]
-client.download("manual.pdf")                      # bytes do PDF
+client.download("manual.pdf")                      # bytes do arquivo
 client.delete("manual.pdf")                        # apaga o arquivo e os trechos dele no banco
 ```
 
 | Método | O que faz |
 |---|---|
 | `health()` | Testa a conexão com a API |
-| `add(path=...)` / `add(name=, content=)` | Lê o PDF, divide e salva no banco |
+| `add(path=...)` / `add(name=, content=)` | Lê o arquivo (`.pdf`, `.md`, `.csv` ou `.txt`), divide e salva no banco |
 | `add_from_storage(filename)` | Salva no banco um arquivo que já está em `/files` |
 | `query(question, file=None, page=None, timeout=300)` | Pergunta aos documentos. `file` e `page` filtram a busca |
 | `delete_document(filename)` | Apaga do banco os trechos de um arquivo |
@@ -462,7 +464,7 @@ src/
 ├── config/           # leitura do yaml e do .env
 ├── database/         # Qdrant: conexão, inserção e busca
 ├── agent/            # agente que responde (local ou API) e prompt.md
-├── utils/            # leitura do PDF, chunks e embeddings
+├── utils/            # leitura dos arquivos, chunks e embeddings
 ├── midlleware/       # api key, rate limit e latência
 ├── handles/          # rotas: /documents, /files, /embendings, /health
 └── client/           # cliente Python (um arquivo por rota)
@@ -482,7 +484,7 @@ python -m tests.main embend        # só os testes de embeddings e similaridade
 
 Os testes de `delete` rodam por último.
 
-Cada teste imprime a resposta retornada. Se algum falhar, o erro é levantado e a execução para. O `tests/sample.pdf` é um PDF fictício de 3 páginas usado nos testes.
+Cada teste imprime a resposta retornada. Se algum falhar, o erro é levantado e a execução para. Os arquivos `tests/sample.pdf` (3 páginas), `sample.csv`, `sample.md` e `sample.txt` são fictícios e usados nos testes.
 
 ## CI
 

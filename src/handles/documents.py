@@ -15,6 +15,19 @@ router = APIRouter(prefix="/documents",tags=["documents"])
 async def upload(request:Request, file:UploadFile=File(...)):
 
     try:
+        EXTENSIONS = [".pdf", ".csv", ".md", ".txt"]
+
+        is_valid = False 
+        for ext in EXTENSIONS:
+            if str(file.filename).endswith(ext):
+                is_valid = True 
+                break 
+
+        if not is_valid:
+            raise HTTPException(
+                status_code=409,
+                detail="Invalid file"
+            )
 
         logger.info(f"Uploading {file.filename} to database...")
 

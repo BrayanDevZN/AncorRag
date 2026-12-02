@@ -10,9 +10,26 @@ BASE_DIR = Path(__file__).resolve().parent.parent / "data"
 
 @router.post("/")
 async def upload(file: UploadFile = File(...)):
+
+
     try:
 
+        EXTENSIONS = [".pdf", ".csv", ".md", ".txt"]
+
+        is_valid = False 
+        for ext in EXTENSIONS:
+            if str(file.filename).endswith(ext):
+                is_valid = True 
+                break 
+
+        if not is_valid:
+            raise HTTPException(
+                status_code=409,
+                detail="Invalid file"
+            )
+
         logger.info(f"Uploading file {file.filename}...")
+
 
         path = BASE_DIR / file.filename
         data = await file.read()
@@ -49,15 +66,31 @@ async def download(file:str, with_content:str|None=None):
 
         logger.info(f"Reading {file}...")
 
+        medias = {
+            ".pdf": "application/pdf",
+            ".csv": "text/csv",
+            ".md": "text/markdown",
+            ".txt": "text/plain"
+        }
+        media = ""
+
+      
+        for ext in medias.keys():
+
+            if ext in file:
+                media = medias[ext]
+
+        
+
         
 
         if with_content is not None:
 
-            response = Response(content=path.read_bytes(), media_type="application/pdf")
+            response = Response(content=path.read_bytes(), media_type=media)
 
         else:
 
-            response = FileResponse(path, media_type="application/pdf", filename=path.name)
+            response = FileResponse(path, media_type=media, filename=path.name)
 
         logger.success(f"Readed file {file}")
 

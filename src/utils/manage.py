@@ -14,7 +14,7 @@ class ManageUtils(Sentence):
 
     def chunker(self, file_name:str, content:bytes) -> list:
 
-        instance = Chunker(name=file_name, pdf=content, 
+        instance = Chunker(name=file_name, content=content, 
                            size=self.chunk_size, overlap=self.chunk_overlap)
 
         return instance.chunks

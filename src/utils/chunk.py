@@ -6,24 +6,26 @@ from src.logs import logger
 from datetime import datetime, timezone
 class Chunker:
 
-    def __init__(self,name:str, pdf:bytes, size:int, overlap:int)->None:
+    def __init__(self,name:str, content:bytes, size:int, overlap:int)->None:
 
         self.splitter = RecursiveCharacterTextSplitter(chunk_size=size, 
                                                        chunk_overlap=overlap, 
                                                        separators=[". ", " ", ""])
-        self.reader = PdfReader(io.BytesIO(pdf))
+        
         self.name = name
-        self._read_()
-        self._chunk_()
+        self.content = content
+        self._chunker_()
 
+    def _read_pdf_(self) -> None:
 
-    def _read_(self) -> None:
-
+        
         logger.info("Geting content...")
+
+        reader = PdfReader(io.BytesIO(self.content))
         self.content = []
         count = 1
 
-        for page in self.reader.pages:
+        for page in reader.pages:
 
             data = {
                 "file_name": self.name,
@@ -35,8 +37,29 @@ class Chunker:
             self.content.append(data)
             count +=1
 
+    def _read_file_(self) -> None:
 
-    def _chunk_(self) -> None:
+        self.content = io.BytesIO(self.content)
+        self.content = self.content.read().decode("utf-8")
+
+    def _chunk_content_(self) -> None:
+
+        docs = self.splitter.create_documents(
+            [self.content],
+            metadatas=[
+                {
+                    "file_name": self.name,
+                    "created_at": str(datetime.now(timezone.utc))
+                }
+            ]
+
+        )
+        self.chunks = [{"content": d.page_content, **d.metadata} for d in docs]
+
+    
+
+
+    def _chunk_pdf_(self) -> None:
 
         docs = self.splitter.create_documents(
             [p["text"] for p in self.content],
@@ -45,6 +68,16 @@ class Chunker:
         )
 
         self.chunks = [{"content": d.page_content, **d.metadata} for d in docs]
+
+    def _chunker_(self) -> None:
+
+        if ".pdf" in self.name:
+            self._read_pdf_()
+            self._chunk_pdf_()
+
+        else:
+            self._read_file_()
+            self._chunk_content_()
 
         
 
