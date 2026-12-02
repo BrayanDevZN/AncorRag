@@ -6,11 +6,15 @@ from pathlib import Path
 DIR = Path(__file__).resolve().parent
 
 
-#Pega os arquivos test_*.py (pode filtrar pelo nome: python -m tests.main files)
+#Arquivos de apoio que não contêm testes
+IGNORED = {"__init__", "common", "main"}
+
+
+#Pega os arquivos de teste, todos os .py da pasta menos os de apoio (pode filtrar pelo nome: python -m tests.main files)
 def get_files(filters: list[str]) -> list[str]:
 
     #Os testes de delete rodam por último, depois de todo o resto
-    names = sorted((path.stem for path in DIR.glob("test_*.py")),
+    names = sorted((path.stem for path in DIR.glob("*.py") if path.stem not in IGNORED),
                    key=lambda name: ("delete" in name, name))
 
     if filters:
