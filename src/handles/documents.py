@@ -2,7 +2,7 @@
 from fastapi import APIRouter, HTTPException, File, UploadFile, Request, Body
 from fastapi.responses import JSONResponse
 from src.utils.manage import ManageUtils
-from src.database.manage import QdrantManage
+from src.database.operations import QdrantOperation
 from src.agent.manage import AgentControl
 from src.logs import logger
 from pathlib import Path
@@ -32,7 +32,7 @@ async def upload(request:Request, file:UploadFile=File(...)):
         logger.info(f"Uploading {file.filename} to database...")
 
 
-        instance_db:QdrantManage = request.app.state.instance_db
+        instance_db:QdrantOperation = request.app.state.docs
         instance_util:ManageUtils = request.app.state.instance_utils
 
         content = await file.read()
@@ -61,7 +61,7 @@ async def upload_file(filename:str, request:Request):
         logger.info(f"Uploading {filename} to database...")
 
 
-        instance_db:QdrantManage = request.app.state.instance_db
+        instance_db:QdrantOperation = request.app.state.docs
         instance_util:ManageUtils = request.app.state.instance_utils
         
 
@@ -102,7 +102,7 @@ async def query(request:Request, question:str = Body(), file:str|None=None, page
     try:
 
 
-        instance_db:QdrantManage = request.app.state.instance_db
+        instance_db:QdrantOperation = request.app.state.docs
         instance_util:ManageUtils = request.app.state.instance_utils
         instance_agent:AgentControl = request.app.state.instance_agent
 
@@ -147,8 +147,8 @@ async def query(request:Request, question:str = Body(), file:str|None=None, page
 async def delete(filename:str, request:Request):
 
 
-    instance_db:QdrantManage = request.app.state.instance_db
-    instance_db.delete(file_name=filename)
+    instance_db:QdrantOperation = request.app.state.docs
+    instance_db.delete(key="file_name", value=filename)
 
     return {"status": True}
 

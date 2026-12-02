@@ -1,16 +1,19 @@
-from .connect import Client 
+from qdrant_client import QdrantClient
 from qdrant_client.models import PointStruct, Filter,  MatchValue, FieldCondition, FilterSelector
 from src.logs import logger
 from src.exceptions import DatabaseError
 import uuid
 from typing import Literal
-class QdrantManage(Client):
-    def __init__(self, url:str|None, key:str|None, threshold:float,
-                 limit:int, field:Literal["and", "or"],
-                 collection:str, size:int)->None:
+from .migrate import Collection
+class QdrantOperation:
+    def __init__(self,client:QdrantClient, threshold:float,
+                 limit:int, field:Literal["and", "or"], collection:Collection)->None:
 
-        super().__init__(url, key, collection, size)
+        instance = collection
+        self.collection = instance.name 
+        self.client = client
 
+  
        
         self.thres = threshold
         self.limit = limit
@@ -98,7 +101,7 @@ class QdrantManage(Client):
             raise DatabaseError(error)
 
 
-    def delete(self, file_name:str) -> None:
+    def delete(self, key:str, value:str) -> None:
 
         logger.info("Droping point...")
 
@@ -107,7 +110,7 @@ class QdrantManage(Client):
             points_selector=FilterSelector(
                 filter=Filter(
                     must=[
-                        FieldCondition(key="file_name", match=MatchValue(value=file_name))
+                        FieldCondition(key=key, match=MatchValue(value=value))
                     ]
                 )
             )

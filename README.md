@@ -154,8 +154,12 @@ env_file:                   # um ou mais .env (o primeiro tem prioridade)
 database:
   url:                      # vazio = Qdrant local em disco
   db_key:                   # api key do Qdrant (se usar servidor)
-  collection_name: rag_data
-  size: 384                 # dimensão do vetor (deve bater com o modelo)
+  docs:
+    name: docs
+    size: 384               # dimensão do vetor (deve bater com o modelo)
+  memory:
+    name: memory
+    size: 384
 
 chunking:
   size: 400
@@ -208,8 +212,10 @@ Onde os vetores ficam guardados (Qdrant).
 |---|---|---|
 | `url` | vazio | Endereço de um servidor Qdrant (ex.: `http://localhost:6333`). **Vazio = Qdrant embutido, gravando em `src/data/db`**, sem precisar subir nada. Se vazio, lê a variável `url_db`. Aceita `"{NOME}"`. |
 | `db_key` | vazio | API key do servidor Qdrant. Se vazio, lê a variável `db_key`. Não precisa no modo em disco. |
-| `collection_name` | `rag_data` | Nome da collection. Use nomes diferentes para separar bases de documentos. |
-| `size` | `384` | Dimensão dos vetores. **Tem que ser igual à dimensão do modelo de `model`.** |
+| `docs.name` | `docs` | Nome da collection dos documentos. Use nomes diferentes para separar bases. |
+| `docs.size` | `384` | Dimensão dos vetores. **Tem que ser igual à dimensão do modelo de `model`.** |
+| `memory.name` | `memory` | Nome da collection da memória (rota `/memory`). |
+| `memory.size` | `384` | Dimensão dos vetores da memória. Também deve bater com `model`. |
 
 #### `chunking`
 
@@ -232,7 +238,7 @@ Como a busca responde a uma pergunta.
 
 #### `model`
 
-Id do modelo de **embeddings** no Hugging Face. Padrão: `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (384 dimensões, multilíngue). É baixado na primeira execução. Lembre de casar com `database.size`.
+Id do modelo de **embeddings** no Hugging Face. Padrão: `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (384 dimensões, multilíngue). É baixado na primeira execução. Lembre de casar com `database.docs.size` e `database.memory.size`.
 
 #### `agent`
 
@@ -327,7 +333,8 @@ env_file: .env
 database:
   url: "{QDRANT_URL}"
   db_key: "{QDRANT_KEY}"      # ou deixe vazio e defina db_key no ambiente
-  collection_name: manuais
+  docs:
+    name: manuais
 
 agent:
   base_url: http://localhost:11434/v1
@@ -372,6 +379,9 @@ Todas as rotas pedem o header `Authorization: Bearer <api_key>`.
 | `POST` | `/documents/file/{filename}` | Salva no banco um arquivo que já está em `/files` |
 | `DELETE` | `/documents/{filename}` | Apaga do banco os trechos de um arquivo (não apaga o arquivo de `/files`) |
 | `GET` | `/documents/?file=&page=` | Pergunta aos documentos. O corpo é a pergunta, como texto JSON, e a resposta é `{"response": texto do agente, "score": média dos scores dos trechos}` |
+| `POST` | `/memory/{instance}` | Guarda na memória um texto ou uma lista de textos, associados à `instance` (ex.: um usuário ou sessão). O corpo é o texto, ou a lista, em JSON |
+| `GET` | `/memory/?instance=` | Pergunta à memória. O corpo é a pergunta, como texto JSON. Sem `instance`, busca em todas. A resposta é `{"response": texto do agente, "score": média dos scores}`, ou `"not found points"` (201) se nada passar do score mínimo |
+| `DELETE` | `/memory/{instance}` | Apaga toda a memória daquela `instance` |
 | `POST` | `/embendings/` | Gera os embeddings de uma lista de textos. O corpo é a lista, em JSON, e a resposta é `{texto: vetor}` (textos repetidos viram uma chave só) |
 | `GET` | `/embendings/` | Compara dois textos. O corpo é `{"text": ..., "check_text": ...}` e a resposta é a similaridade de cosseno, um número perto de 1 quando são parecidos |
 
@@ -382,6 +392,12 @@ curl -X GET -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/js
      -d '"quanto custa o café expresso?"' "http://localhost:8000/documents/?file=manual.pdf&page=2"
 
 curl -X DELETE -H "Authorization: Bearer $API_KEY" http://localhost:8000/documents/manual.pdf
+
+curl -X POST -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
+     -d '["o usuário prefere café sem açúcar", "mora em Recife"]' http://localhost:8000/memory/user-1
+
+curl -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
+     -d '"como o usuário toma café?"' "http://localhost:8000/memory/?instance=user-1"
 
 curl -X POST -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
      -d '["cafeteria", "expresso"]' http://localhost:8000/embendings/
@@ -466,14 +482,14 @@ src/
 ├── agent/            # agente que responde (local ou API) e prompt.md
 ├── utils/            # leitura dos arquivos, chunks e embeddings
 ├── midlleware/       # api key, rate limit e latência
-├── handles/          # rotas: /documents, /files, /embendings, /health
+├── handles/          # rotas: /documents, /files, /memory, /embendings, /health
 └── client/           # cliente Python (um arquivo por rota)
 tests/                # um arquivo por caso de uso + main.py
 ```
 
 ## Testes
 
-Os testes chamam a API de verdade pelo cliente publicado (`from ancor import ...`, a lib instalada com `pip install ancor`, não a pasta `ancor/` do repositório), então o servidor precisa estar rodando em `http://127.0.0.1:8000` com a chave `dev-local-key` (a do `rag.yaml` de exemplo).
+Os testes chamam a API de verdade pelo cliente do próprio repositório (`src/client`), então não precisa instalar nem atualizar a lib publicada. O servidor precisa estar rodando em `http://127.0.0.1:8000` com a chave `dev-local-key` (a do `rag.yaml` de exemplo).
 
 ```bash
 ancor -d run                       # sobe o servidor em segundo plano

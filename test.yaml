@@ -1,0 +1,38 @@
+# Configuração para rodar os testes localmente com o LM Studio (sem api key).
+# Uso: ancor -f test.yaml run   (depois: python -m tests.main)
+#
+# No LM Studio: carregue um modelo e ligue o servidor local (aba Developer > Start Server).
+# Ele escuta em http://localhost:1234/v1 por padrão.
+# Sem `url` no database, o Qdrant roda em disco (src/data/db), sem servidor externo.
+
+database:
+  docs:
+    name: docs
+    size: 384
+  memory:
+    name: memory
+    size: 384
+
+chunking:
+  size: 400
+  overlap: 60
+
+search:
+  limit: 3
+  score: 0.4
+  field: and
+
+model: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2   # embeddings
+
+agent:
+  base_url: http://localhost:1234/v1   # LM Studio
+  model_name: qwen2.5-3b-instruct      # troque pelo identificador do modelo carregado no LM Studio
+  max_tokens: 400
+  # sem agent_api_key: o LM Studio não exige chave
+
+config:
+  api_key: dev-local-key   # a mesma que os testes usam (tests/common.py)
+  host: 127.0.0.1
+  port: 8000
+  rate_limit: 1000
+  global_rate_limit: 10000

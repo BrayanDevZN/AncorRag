@@ -2,12 +2,12 @@
 from fastapi import FastAPI
 from src.midlleware.midlle import Midlleware
 from src.handles.route import get_handles
-from src.database.manage import QdrantManage
 from src.agent.manage import AgentControl
 from src.utils.manage import ManageUtils
 from .schema import SchemaYaml
 from .logs import logger
 import uvicorn 
+import src.database.module as db
 
 class Aplication:
 
@@ -23,13 +23,18 @@ class Aplication:
         logger.info("Creating objects...")
 
     
-
         database = self.schema.database
         search = self.schema.search
-        instance_db = QdrantManage(url=database.url, key=database.db_key, collection=database.collection_name,
-                                   size=database.size, threshold=search.score, limit=search.limit,
+        instance_client = db.Client(url=database.url, key=database.db_key)
+        client = instance_client.get_client()
+        docs = db.Collection(client=client, collection_name=database.docs.name, size=database.docs.size)
+
+        instance_docs = db.QdrantOperation(client=client, collection=docs, threshold=search.score, limit=search.limit,
                                    field=search.field)
 
+        memory = db.Collection(client=client, collection_name=database.memory.name, size=database.memory.size)
+        instance_memory = db.QdrantOperation(client=client, collection=memory, threshold=search.score, limit=search.limit,
+                                   field=search.field)
         chunking = self.schema.chunking
 
 
@@ -37,11 +42,14 @@ class Aplication:
 
         instance_agent = AgentControl(model_name=self.schema.agent.model_name, max_tokens=self.schema.agent.max_tokens,
                                       base_url=self.schema.agent.base_url, api_key=self.schema.agent.agent_api_key)
-        
 
-        self.app.state.instance_db = instance_db
+       
+
+        self.app.state.memory = instance_memory
+        self.app.state.docs = instance_docs
         self.app.state.instance_utils = instance_utils
         self.app.state.instance_agent = instance_agent
+    
 
     #adiciona todas as rotas
     def _routes_(self) -> None:

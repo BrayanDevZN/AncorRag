@@ -3,8 +3,12 @@
 # Sem `base_url` no agent, o modelo roda local (transformers).
 
 database:
-  collection_name: rag_data
-  size: 384
+  docs:
+    name: docs
+    size: 384
+  memory:
+    name: memory
+    size: 384
 
 chunking:
   size: 400

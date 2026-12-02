@@ -2,7 +2,8 @@
 import json
 import sys
 from pathlib import Path
-from ancor import AncorClient, ClientAncorError
+from src.client.manage import AncorClient
+from src.exceptions import ClientAncorError
 
 URL = "http://127.0.0.1:8000"
 API_KEY = "dev-local-key"
@@ -12,6 +13,26 @@ SAMPLE_MD = Path(__file__).resolve().parent / "sample.md"
 SAMPLE_TXT = Path(__file__).resolve().parent / "sample.txt"
 
 client = AncorClient(url=URL, api_key=API_KEY)
+
+
+#A rota /memory ainda não tem método no cliente, então chama direto pela rota
+#Guarda um texto (ou uma lista de textos) na memória da instância
+def memory_add(instance: str, content):
+
+    return client._send(method="POST", path="memory/{instance}", params={"instance": instance}, body=content)
+
+
+#Pergunta à memória (sem instance, busca em todas). A geração do modelo local pode demorar
+def memory_query(question: str, instance: str | None = None, timeout: int = 300):
+
+    return client._send(method="GET", path="memory/", body=question,
+                        query={"instance": instance}, timeout=timeout)
+
+
+#Apaga a memória de uma instância
+def memory_delete(instance: str):
+
+    return client._send(method="DELETE", path="memory/{instance}", params={"instance": instance})
 
 
 #Roda os testes de um arquivo quando executado direto (python -m tests.nome)

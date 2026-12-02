@@ -119,8 +119,8 @@ async def drop(file:str, request:Request):
 
         os.remove(path)
 
-        instance_db = request.app.state.instance_db
-        instance_db.delete(file_name=file)
+        instance_db = request.app.state.docs
+        instance_db.delete(key="file_name", value=file)
 
         logger.success(f"droped {file}")
 
