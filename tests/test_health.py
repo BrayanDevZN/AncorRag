@@ -4,12 +4,11 @@ from tests.common import client, run, show
 
 def test_health():
 
-    response = client.health()
+    result = client.health()
 
-    show(response)
+    show(result)
 
-    assert response.status_code == 200
-    assert response.json() == {"status": True}
+    assert result == {"status": True}
 
 
 if __name__ == "__main__":

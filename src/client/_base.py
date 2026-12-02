@@ -1,6 +1,7 @@
 #Cria a requisição
 from typing import Literal 
 import requests
+from typing import Any
 from urllib.parse import quote
 from src.exceptions import ClientAncorError
 from src.logs import logger
@@ -36,7 +37,7 @@ class Base:
     def _send(self, method:Literal["GET", "POST", "PUT", "PATCH", "DELETE"]="POST",
               body:dict|list|str|None=None, files:dict|None=None,
               path:str|None=None, query:dict|None=None, params:dict|None=None,
-              timeout:int=30) -> requests.Response:
+              timeout:int=30) -> Any:
 
         url = self._url_(path=path, params=params)
         headers = {"Authorization": f"Bearer {self.key}"}
@@ -51,12 +52,34 @@ class Base:
                 response = requests.request(method, url, headers=headers, params=query, json=body,
                                             timeout=timeout)
 
-            logger.success(f"Response {response.status_code} from {url}")
-
-            return response
-
         except requests.RequestException as error:
             raise ClientAncorError(error)
+
+        if response.status_code >= 400:
+            raise ClientAncorError(f"{response.status_code} from {url}: {self._detail_(response)}",
+                                   status_code=response.status_code)
+
+        logger.success(f"Response {response.status_code} from {url}")
+
+        return self._data_(response)
+
+
+    #Mensagem de erro da api (campo detail do FastAPI, ou o texto bruto)
+    def _detail_(self, response:requests.Response) -> Any:
+
+        try:
+            return response.json().get("detail", response.text)
+        except (ValueError, AttributeError):
+            return response.text
+
+
+    #JSON já convertido (dict, list, str...). Se a resposta não for JSON (ex: PDF), devolve os bytes
+    def _data_(self, response:requests.Response) -> Any:
+
+        if "json" in response.headers.get("content-type", ""):
+            return response.json()
+
+        return response.content
 
 
     #Lê o arquivo: aceita os bytes brutos (content) ou o caminho (path)
@@ -86,7 +109,7 @@ class Base:
 
     #Testa a conexão com a api (não roda na inicialização)
     #Tenta de novo até 3 vezes se falhar
-    def health(self) -> requests.Response:
+    def health(self) -> dict:
 
         attempts = 0
 
@@ -95,16 +118,12 @@ class Base:
             logger.info("Testing url connection...")
 
             try:
-                response = self._send(path="health/", method="GET")
-                error = None if response.status_code < 400 else response.text
+                data = self._send(path="health/", method="GET")
+                logger.success("connection ok!")
+                return data
 
             except ClientAncorError as exception:
-                response = None
                 error = str(exception)
-
-            if error is None:
-                logger.success("connection ok!")
-                return response
 
             if attempts == 3:
                 raise ClientAncorError(f"Error: {error}")

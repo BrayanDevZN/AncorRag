@@ -1,17 +1,16 @@
 "Caso de uso: baixar um arquivo guardado"
-from tests.common import client, run, show, SAMPLE
+from tests.common import client, run, show, fails, SAMPLE
 
 
 def test_download():
 
     client.upload(name="test_download.pdf", path=str(SAMPLE))
 
-    response = client.download("test_download.pdf")
+    result = client.download("test_download.pdf")
 
-    show(response)
+    show(result)
 
-    assert response.status_code == 200
-    assert response.content == SAMPLE.read_bytes()
+    assert result == SAMPLE.read_bytes()
 
     client.delete("test_download.pdf")
 
@@ -20,23 +19,20 @@ def test_download_with_content():
 
     client.upload(name="test_download.pdf", path=str(SAMPLE))
 
-    response = client.download("test_download.pdf", with_content=True)
+    result = client.download("test_download.pdf", with_content=True)
 
-    show(response)
+    show(result)
 
-    assert response.status_code == 200
-    assert response.content.startswith(b"%PDF")
+    assert result.startswith(b"%PDF")
 
     client.delete("test_download.pdf")
 
 
 def test_download_not_found():
 
-    response = client.download("test_nao_existe.pdf")
+    error = fails(client.download, "test_nao_existe.pdf")
 
-    show(response)
-
-    assert response.status_code >= 400
+    assert error.status_code >= 400
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ancor"
-version = "0.1.1"
+version = "0.2.0"
 description = "API de RAG para PDFs: Qdrant, embeddings e um agente local ou compatível com a API da OpenAI"
 readme = "README.md"
 license = "MIT"

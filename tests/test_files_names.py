@@ -6,12 +6,11 @@ def test_names():
 
     client.upload(name="test_names.pdf", path=str(SAMPLE))
 
-    response = client.names()
+    result = client.names()
 
-    show(response)
+    show(result)
 
-    assert response.status_code == 200
-    assert "test_names.pdf" in response.json()
+    assert "test_names.pdf" in result
 
     client.delete("test_names.pdf")
 

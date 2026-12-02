@@ -130,13 +130,13 @@ ancor -d run
 **4. Use pelo Python:**
 
 ```python
-from ancor import Client
+from ancor import AncorClient
 
-client = Client(url="http://localhost:8000", api_key="minha-chave")
+client = AncorClient(url="http://localhost:8000", api_key="minha-chave")
 
 client.add(path="manual.pdf")                     # lê o PDF, divide em trechos e guarda no banco
 
-resposta = client.query("quanto custa o café expresso?").json()
+resposta = client.query("quanto custa o café expresso?")
 print(resposta["response"])                       # o que o agente respondeu
 print(resposta["score"])                          # similaridade média dos trechos usados (0 a 1)
 ```
@@ -391,9 +391,9 @@ Toda resposta traz o header `X-Process-Time-Ms` com a latência no servidor, e c
 O pacote traz um cliente que já envia a api key em todas as chamadas. Importe com `import ancor`:
 
 ```python
-from ancor import Client, ClientAncorError
+from ancor import AncorClient, ClientAncorError
 
-client = Client(url="http://localhost:8000", api_key="minha-chave")
+client = AncorClient(url="http://localhost:8000", api_key="minha-chave")
 
 client.health()                                    # testa a conexão (tenta 3 vezes)
 
@@ -403,13 +403,13 @@ client.add(name="manual.pdf", content=pdf_bytes)   # ou envia bytes brutos
 client.add_from_storage("manual.pdf")              # salva no banco um arquivo já guardado em /files
 client.delete_document("manual.pdf")               # apaga os trechos do arquivo no banco
 
-resposta = client.query("quanto custa o café expresso?", file="manual.pdf", page=2)
-dados = resposta.json()                            # {"response": "...", "score": 0.75}
+dados = client.query("quanto custa o café expresso?", file="manual.pdf", page=2)
+                                                   # {"response": "...", "score": 0.75}
 
 # Arquivos brutos
 client.upload(path="manual.pdf")                   # guarda o arquivo no servidor
-client.names().json()                              # ["manual.pdf"]
-client.download("manual.pdf").content
+client.names()                                     # ["manual.pdf"]
+client.download("manual.pdf")                      # bytes do PDF
 client.delete("manual.pdf")                        # apaga o arquivo e os trechos dele no banco
 ```
 
@@ -425,7 +425,7 @@ client.delete("manual.pdf")                        # apaga o arquivo e os trecho
 | `download(file, with_content=False)` | Baixa um arquivo |
 | `delete(file)` | Apaga o arquivo e os trechos dele no banco |
 
-Os métodos devolvem a `requests.Response`. O `query` espera até 300 s por padrão (`timeout=`). Erros de rede ou de uso viram `ClientAncorError`:
+Os métodos já devolvem o JSON da resposta pronto (`dict`, `list` ou `str`); só o `download` devolve `bytes`. O `query` espera até 300 s por padrão (`timeout=`). Erros de rede, de uso e respostas HTTP 4xx/5xx viram `ClientAncorError`, com o status em `error.status_code` quando veio da API:
 
 ```python
 try:
@@ -437,7 +437,7 @@ except ClientAncorError as error:
 ## Estrutura
 
 ```
-ancor/                # biblioteca pública: import ancor (Client, Manage, ClientAncorError)
+ancor/                # biblioteca pública: import ancor (AncorClient, ClientAncorError)
 src/
 ├── cli.py            # comando ancor
 ├── server.py         # monta o FastAPI (objetos, rotas, middleware, uvicorn)

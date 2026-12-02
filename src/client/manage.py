@@ -3,7 +3,7 @@ from .documents import Documents
 from .files import Files
 
 
-class Manage(Documents, Files):
+class AncorClient(Documents, Files):
 
     def __init__(self, url:str, api_key:str)-> None:
 

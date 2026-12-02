@@ -1,41 +1,32 @@
 "Caso de uso: guardar o arquivo bruto no servidor"
-from tests.common import client, run, show, SAMPLE
-from ancor import ClientAncorError
+from tests.common import client, run, show, fails, SAMPLE
 
 
 def test_upload_by_path():
 
-    response = client.upload(name="test_path.pdf", path=str(SAMPLE))
+    result = client.upload(name="test_path.pdf", path=str(SAMPLE))
 
-    show(response)
+    show(result)
 
-    assert response.status_code == 200
-    assert "test_path.pdf" in client.names().json()
+    assert "test_path.pdf" in client.names()
 
     client.delete("test_path.pdf")
 
 
 def test_upload_by_bytes():
 
-    response = client.upload(name="test_bytes.pdf", content=SAMPLE.read_bytes())
+    result = client.upload(name="test_bytes.pdf", content=SAMPLE.read_bytes())
 
-    show(response)
+    show(result)
 
-    assert response.status_code == 200
-    assert "test_bytes.pdf" in client.names().json()
+    assert "test_bytes.pdf" in client.names()
 
     client.delete("test_bytes.pdf")
 
 
 def test_upload_without_file():
 
-    try:
-        client.upload()
-    except ClientAncorError as error:
-        print(f"  error: {error}")
-        return
-
-    raise AssertionError("expected ClientAncorError")
+    fails(client.upload)
 
 
 if __name__ == "__main__":

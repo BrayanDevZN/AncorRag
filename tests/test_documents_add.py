@@ -4,22 +4,20 @@ from tests.common import client, run, show, SAMPLE
 
 def test_add_by_path():
 
-    response = client.add(name="test_add_path.pdf", path=str(SAMPLE))
+    result = client.add(name="test_add_path.pdf", path=str(SAMPLE))
 
-    show(response)
+    show(result)
 
-    assert response.status_code == 200
-    assert response.json() == {"status": True}
+    assert result == {"status": True}
 
 
 def test_add_by_bytes():
 
-    response = client.add(name="test_add_bytes.pdf", content=SAMPLE.read_bytes())
+    result = client.add(name="test_add_bytes.pdf", content=SAMPLE.read_bytes())
 
-    show(response)
+    show(result)
 
-    assert response.status_code == 200
-    assert response.json() == {"status": True}
+    assert result == {"status": True}
 
 
 if __name__ == "__main__":
