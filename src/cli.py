@@ -15,7 +15,6 @@ from src.config.settings import Settings, DEFAULT_PATH
 from src.logs import logger
 from src.server import Aplication
 
-LOG_FILE = "ancor.log"
 START_TIMEOUT = 120
 
 app = typer.Typer(add_completion=False, no_args_is_help=True,
@@ -31,7 +30,7 @@ def options(
     env_file: Annotated[str | None, typer.Option(
         "--env_file", help="Caminho do arquivo .env.")] = None,
     detach: Annotated[bool, typer.Option(
-        "-d", "--detach", help=f"Roda em segundo plano (logs em {LOG_FILE}).")] = False,
+        "-d", "--detach", help="Roda em segundo plano (sem arquivo de log).")] = False,
 ) -> None:
 
     ctx.obj = {"file": file, "env_file": env_file, "detach": detach}
@@ -80,11 +79,8 @@ def detach(settings: Settings, file: str | None, env_file: str | None) -> None:
 
     command.append("run")
 
-    log = open(LOG_FILE, "ab")
-
-    process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+    process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                start_new_session=True)
-    log.close()
 
     logger.info(f"Starting in background (pid {process.pid})...")
 
@@ -93,7 +89,7 @@ def detach(settings: Settings, file: str | None, env_file: str | None) -> None:
     while time.monotonic() < deadline:
 
         if process.poll() is not None:
-            logger.error(f"Server stopped on startup, see {LOG_FILE}")
+            logger.error(f"Server stopped on startup, run without -d to see the error")
             raise typer.Exit(code=1)
 
         try:
@@ -103,12 +99,12 @@ def detach(settings: Settings, file: str | None, env_file: str | None) -> None:
             time.sleep(1)
             continue
 
-        logger.success(f"Server running at {url} (pid {process.pid}, logs in {LOG_FILE})")
+        logger.success(f"Server running at {url} (pid {process.pid})")
         logger.info(f"To stop: kill {process.pid}")
         return
 
     os.killpg(process.pid, signal.SIGTERM)
-    logger.error(f"Server did not start in {START_TIMEOUT}s, see {LOG_FILE}")
+    logger.error(f"Server did not start in {START_TIMEOUT}s")
     raise typer.Exit(code=1)
 
 

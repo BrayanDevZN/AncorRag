@@ -346,7 +346,7 @@ config:
 ancor run                          # usa ./rag.yaml
 ancor -f outro.yaml run            # yaml específico
 ancor --env_file .env run          # carrega variáveis de um .env
-ancor -d run                       # em segundo plano (logs em ancor.log)
+ancor -d run                       # em segundo plano (sem arquivo de log)
 ```
 
 | Flag | O que faz |
