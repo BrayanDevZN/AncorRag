@@ -95,7 +95,16 @@ async def query(request:Request, question:str = Body(), file:str|None=None, page
 
         vector = instance_util.encode(text=question)
 
-        query = instance_db.query(vector=vector, file=file, page=page)
+        conds = []
+        if file is not None:
+            conds.append({"key": "file_name", "value": file})
+
+
+        if page is not None:
+            conds.append({"key": "page", "value": page})
+
+
+        query = instance_db.query(vector=vector, fields=conds if conds else None)
 
         if not query.points:
             return JSONResponse(status_code=201, content="not found points")

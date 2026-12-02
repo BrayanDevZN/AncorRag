@@ -66,21 +66,17 @@ class QdrantManage(Client):
             raise DatabaseError(error)
 
     #Cria a query
-    def query(self, vector:list, file:str|None=None, page:int|None=None):
+    def query(self, vector:list, fields:list[dict]|None=None):
 
         try: 
 
             logger.info("Creating query...")
 
             conds = []
+            if fields is not None:
+                for field in fields:
+                    conds.append(FieldCondition(key=field["key"],match=MatchValue(value=field["value"])))
 
-            if file is not None:
-
-                conds.append(FieldCondition(key="file_name",match=MatchValue(value=file)))
-
-            if page is not None:
-
-                conds.append(FieldCondition(key="page", match=MatchValue(value=page)))
 
 
             options = {
