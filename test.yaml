@@ -12,6 +12,9 @@ database:
   memory:
     name: memory
     size: 384
+  category:
+    name: category
+    size: 384
 
 chunking:
   size: 400
@@ -19,7 +22,7 @@ chunking:
 
 search:
   limit: 3
-  score: 0.4
+  score: 0.2
   field: and
 
 model: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2   # embeddings

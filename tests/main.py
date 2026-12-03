@@ -2,6 +2,7 @@
 import importlib
 import sys
 from pathlib import Path
+from tests.common import banner, BOLD, GREEN, RESET
 
 DIR = Path(__file__).resolve().parent
 
@@ -30,7 +31,7 @@ def main() -> None:
 
     for name in get_files(sys.argv[1:]):
 
-        print(f"== {name}")
+        banner(name)
         module = importlib.import_module(f"tests.{name}")
 
         tests = [getattr(module, attr) for attr in dir(module)
@@ -38,11 +39,12 @@ def main() -> None:
 
         for test in tests:
 
+            print(f"\n{BOLD}▶ {test.__name__}{RESET}")
             test()
             passed += 1
-            print(f"ok    {test.__name__}")
+            print(f"{GREEN}ok{RESET}  {test.__name__}")
 
-    print(f"\n{passed} passed")
+    print(f"\n{GREEN}{BOLD}{passed} passed{RESET}")
 
 
 if __name__ == "__main__":

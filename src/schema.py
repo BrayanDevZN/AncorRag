@@ -29,6 +29,9 @@ class ConfigDbMemory(BaseModel):
     size: int = Field(default=384)
     name: str = Field(default="memory")
 
+class ConfigDbCategory(BaseModel):
+    size: int = Field(default=384)
+    name: str = Field(default="category")
 
 class Database(BaseModel):
 
@@ -36,6 +39,7 @@ class Database(BaseModel):
     db_key: str | None = Field(default=None)
     memory: ConfigDbMemory = Field(default_factory=ConfigDbMemory)
     docs: ConfigDbDocs = Field(default_factory=ConfigDbDocs)
+    category: ConfigDbCategory = Field(default_factory=ConfigDbCategory)
 
     @field_validator("url", mode="before")
     @classmethod

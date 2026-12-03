@@ -1,5 +1,5 @@
 "Rotas de memory"
-from fastapi import APIRouter, HTTPException, File, UploadFile, Request, Body
+from fastapi import APIRouter, HTTPException, Request, Body
 from fastapi.responses import JSONResponse
 from src.utils.manage import ManageUtils
 from src.database.operations import QdrantOperation

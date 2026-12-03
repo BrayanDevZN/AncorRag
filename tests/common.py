@@ -35,17 +35,55 @@ def memory_delete(instance: str):
     return client._send(method="DELETE", path="memory/{instance}", params={"instance": instance})
 
 
-#Roda os testes de um arquivo quando executado direto (python -m tests.nome)
-def run(*tests) -> None:
+#A rota /category também não tem método no cliente
+#Registra uma categoria (ou uma lista de categorias)
+def category_add(categorys):
 
-    for test in tests:
-        test()
-        print(f"ok  {test.__name__}")
+    return client._send(method="POST", path="category/", body=categorys)
+
+
+#Devolve a categoria mais próxima do texto: {"category": nome, "score": score}
+def category_query(text: str):
+
+    return client._send(method="GET", path="category/", body=text)
+
+
+#Lista o nome de todas as categorias registradas
+def category_names():
+
+    return client._send(method="GET", path="category/names")
+
+
+#Apaga uma categoria
+def category_delete(category: str):
+
+    return client._send(method="DELETE", path="category/{category}", params={"category": category})
 
 
 #Cores do terminal (somem se a saída não for um terminal)
 _TTY = sys.stdout.isatty()
 GREEN, RED, CYAN, DIM, BOLD, RESET = ("\033[32m", "\033[31m", "\033[36m", "\033[2m", "\033[1m", "\033[0m") if _TTY else ("",) * 6
+
+
+#Cabeçalho de uma seção de testes, ex: "documents_add" -> TESTES DE DOCUMENTS ADD
+def banner(name: str) -> None:
+
+    title = f"TESTES DE {name.replace('_', ' ').upper()}"
+    line = "━" * (len(title) + 4)
+
+    print(f"\n{CYAN}{BOLD}{line}\n  {title}\n{line}{RESET}")
+
+
+#Roda os testes de um arquivo quando executado direto (python -m tests.nome)
+def run(*tests) -> None:
+
+    if tests:
+        banner(tests[0].__module__.removeprefix("tests."))
+
+    for test in tests:
+        print(f"\n{BOLD}▶ {test.__name__}{RESET}")
+        test()
+        print(f"{GREEN}ok{RESET}  {test.__name__}")
 
 
 #Printa o que o cliente devolveu (já em JSON, ou bytes no download)

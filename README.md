@@ -160,6 +160,9 @@ database:
   memory:
     name: memory
     size: 384
+  category:
+    name: category
+    size: 384
 
 chunking:
   size: 400
@@ -216,6 +219,8 @@ Onde os vetores ficam guardados (Qdrant).
 | `docs.size` | `384` | Dimensão dos vetores. **Tem que ser igual à dimensão do modelo de `model`.** |
 | `memory.name` | `memory` | Nome da collection da memória (rota `/memory`). |
 | `memory.size` | `384` | Dimensão dos vetores da memória. Também deve bater com `model`. |
+| `category.name` | `category` | Nome da collection das categorias (rota `/category`). |
+| `category.size` | `384` | Dimensão dos vetores das categorias. Também deve bater com `model`. |
 
 #### `chunking`
 

@@ -9,6 +9,9 @@ database:
   memory:
     name: memory
     size: 384
+  category:
+    name: category
+    size: 384
 
 chunking:
   size: 400

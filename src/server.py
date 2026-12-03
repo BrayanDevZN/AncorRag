@@ -35,6 +35,10 @@ class Aplication:
         memory = db.Collection(client=client, collection_name=database.memory.name, size=database.memory.size)
         instance_memory = db.QdrantOperation(client=client, collection=memory, threshold=search.score, limit=search.limit,
                                    field=search.field)
+
+        category = db.Collection(client=client, collection_name=database.category.name, size=database.category.size)
+        instance_category = db.QdrantOperation(client=client, collection=category, threshold=search.score, limit=search.limit,
+                                   field=search.field)
         chunking = self.schema.chunking
 
 
@@ -47,8 +51,10 @@ class Aplication:
 
         self.app.state.memory = instance_memory
         self.app.state.docs = instance_docs
+        self.app.state.category = instance_category
         self.app.state.instance_utils = instance_utils
         self.app.state.instance_agent = instance_agent
+
     
 
     #adiciona todas as rotas
