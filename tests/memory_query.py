@@ -1,5 +1,5 @@
 "Caso de uso: perguntar à memória (busca os textos guardados e o agente responde)"
-from tests.common import run, show, memory_add, memory_query
+from tests.common import client, run, show
 
 INSTANCE = "test_memory_query"
 OTHER = "test_memory_query_other"
@@ -19,9 +19,9 @@ def _answer(data) -> dict:
 
 def test_memory_query():
 
-    memory_add(INSTANCE, ["o usuario prefere cafe sem acucar", "o usuario mora em Recife"])
+    client.add_memory(INSTANCE, ["o usuario prefere cafe sem acucar", "o usuario mora em Recife"])
 
-    result = memory_query("como o usuario toma cafe?", instance=INSTANCE)
+    result = client.query_memory("como o usuario toma cafe?", instance=INSTANCE)
 
     show(result)
 
@@ -31,7 +31,7 @@ def test_memory_query():
 #Sem instance, busca na memória de todas
 def test_memory_query_all():
 
-    result = memory_query("como o usuario toma cafe?")
+    result = client.query_memory("como o usuario toma cafe?")
 
     show(result)
 
@@ -41,9 +41,9 @@ def test_memory_query_all():
 #A memória de uma instância não aparece na busca de outra
 def test_memory_query_other_instance():
 
-    memory_add(OTHER, "o satelite entrou em orbita ontem")
+    client.add_memory(OTHER, "o satelite entrou em orbita ontem")
 
-    result = memory_query("como o usuario toma cafe?", instance=OTHER)
+    result = client.query_memory("como o usuario toma cafe?", instance=OTHER)
 
     show(result)
 
@@ -53,7 +53,7 @@ def test_memory_query_other_instance():
 #Sem textos para a instância, a rota devolve 201 com "not found points" (nao chama o agente)
 def test_memory_query_without_texts():
 
-    result = memory_query("como o usuario toma cafe?", instance="test_nao_existe")
+    result = client.query_memory("como o usuario toma cafe?", instance="test_nao_existe")
 
     show(result)
 

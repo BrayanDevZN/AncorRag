@@ -1,5 +1,5 @@
 "Caso de uso: registrar categorias, classificar textos nelas e apagar no final"
-from tests.common import run, show, category_add, category_query, category_names, category_delete
+from tests.common import client, run, show
 
 #Nomes naturais: o embedding compara o texto com o nome da categoria
 #(se ja existir uma com o mesmo nome, o registro substitui e o teste apaga no final)
@@ -43,11 +43,11 @@ def test_category():
     try:
 
         #Registra as 4 categorias
-        result = category_add(CATEGORIES)
+        result = client.add_category(CATEGORIES)
         show(result)
         assert result == {"status": True}
 
-        names = category_names()
+        names = client.category_names()
         assert all(c in names for c in CATEGORIES), names
 
         #20 consultas: compara o resultado com o esperado
@@ -55,7 +55,7 @@ def test_category():
 
         for text, expected in CASES:
 
-            result = category_query(text) or {"category": None, "score": 0.0}
+            result = client.query_category(text) or {"category": None, "score": 0.0}
             ok = result["category"] == expected
             print(f"  {'ok  ' if ok else 'FAIL'} {expected[:10]:10} <- {str(result['category'])[:10]:10} {result['score']:.3f}  {text}")
 
@@ -68,9 +68,9 @@ def test_category():
 
         #Apaga as categorias ao final, mesmo se o teste falhar
         for category in CATEGORIES:
-            category_delete(category)
+            client.delete_category(category)
 
-    names = category_names()
+    names = client.category_names()
     assert not any(c in names for c in CATEGORIES), names
 
 

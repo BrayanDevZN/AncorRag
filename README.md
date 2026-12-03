@@ -456,6 +456,18 @@ vetores = client.embendings(["cafeteria", "expresso"])   # {"cafeteria": [...384
 nota = client.similarity("quanto custa o café?", "qual o preço do expresso?")
                                                    # 0.7... (cosseno: perto de 1 = parecido)
 
+# Memória (textos por instância, ex.: um usuário ou sessão)
+client.add_memory("user-1", ["prefere café sem açúcar", "mora em Recife"])
+client.query_memory("como o usuário toma café?", instance="user-1")
+                                                   # {"response": "...", "score": 0.66}
+client.delete_memory("user-1")                     # apaga a memória da instância
+
+# Categorias
+client.add_category(["esportes: futebol, basquete", "culinaria: receitas, comida"])
+client.query_category("o time venceu o campeonato")   # {"category": "esportes: ...", "score": 0.39} ou None
+client.category_names()                            # nomes de todas as categorias registradas
+client.delete_category("culinaria: receitas, comida")
+
 # Arquivos brutos
 client.upload(path="manual.pdf")                   # guarda o arquivo no servidor
 client.names()                                     # ["manual.pdf"]
@@ -472,12 +484,19 @@ client.delete("manual.pdf")                        # apaga o arquivo e os trecho
 | `delete_document(filename)` | Apaga do banco os trechos de um arquivo |
 | `embendings(texts)` | Gera os embeddings de uma lista de textos e devolve `{texto: vetor}` |
 | `similarity(text, check_text)` | Similaridade de cosseno entre dois textos (`float`) |
+| `add_memory(instance, content)` | Guarda um texto (ou lista de textos) na memória da `instance` |
+| `query_memory(question, instance=None, timeout=300)` | Pergunta à memória. Sem `instance`, busca em todas |
+| `delete_memory(instance)` | Apaga toda a memória da `instance` |
+| `add_category(categorys)` | Registra uma categoria (texto) ou uma lista delas |
+| `query_category(text)` | Devolve `{"category", "score"}` da categoria mais próxima, ou `None` se nenhuma passar do score mínimo |
+| `category_names()` | Lista o nome das categorias registradas |
+| `delete_category(category)` | Apaga uma categoria |
 | `upload(path=...)` / `upload(name=, content=)` | Guarda o arquivo bruto no servidor |
 | `names()` | Lista os arquivos guardados |
 | `download(file, with_content=False)` | Baixa um arquivo |
 | `delete(file)` | Apaga o arquivo e os trechos dele no banco |
 
-Os métodos já devolvem o JSON da resposta pronto (`dict`, `list` ou `str`); só o `download` devolve `bytes`. O `query` espera até 300 s por padrão (`timeout=`). Erros de rede, de uso e respostas HTTP 4xx/5xx viram `ClientAncorError`, com o status em `error.status_code` quando veio da API:
+Os métodos já devolvem o JSON da resposta pronto (`dict`, `list` ou `str`); só o `download` devolve `bytes`. O `query` e o `query_memory` esperam até 300 s por padrão (`timeout=`). Erros de rede, de uso e respostas HTTP 4xx/5xx viram `ClientAncorError`, com o status em `error.status_code` quando veio da API:
 
 ```python
 try:

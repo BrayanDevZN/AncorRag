@@ -15,51 +15,6 @@ SAMPLE_TXT = Path(__file__).resolve().parent / "sample.txt"
 client = AncorClient(url=URL, api_key=API_KEY)
 
 
-#A rota /memory ainda não tem método no cliente, então chama direto pela rota
-#Guarda um texto (ou uma lista de textos) na memória da instância
-def memory_add(instance: str, content):
-
-    return client._send(method="POST", path="memory/{instance}", params={"instance": instance}, body=content)
-
-
-#Pergunta à memória (sem instance, busca em todas). A geração do modelo local pode demorar
-def memory_query(question: str, instance: str | None = None, timeout: int = 300):
-
-    return client._send(method="GET", path="memory/", body=question,
-                        query={"instance": instance}, timeout=timeout)
-
-
-#Apaga a memória de uma instância
-def memory_delete(instance: str):
-
-    return client._send(method="DELETE", path="memory/{instance}", params={"instance": instance})
-
-
-#A rota /category também não tem método no cliente
-#Registra uma categoria (ou uma lista de categorias)
-def category_add(categorys):
-
-    return client._send(method="POST", path="category/", body=categorys)
-
-
-#Devolve a categoria mais próxima do texto: {"category": nome, "score": score}
-def category_query(text: str):
-
-    return client._send(method="GET", path="category/", body=text)
-
-
-#Lista o nome de todas as categorias registradas
-def category_names():
-
-    return client._send(method="GET", path="category/names")
-
-
-#Apaga uma categoria
-def category_delete(category: str):
-
-    return client._send(method="DELETE", path="category/{category}", params={"category": category})
-
-
 #Cores do terminal (somem se a saída não for um terminal)
 _TTY = sys.stdout.isatty()
 GREEN, RED, CYAN, DIM, BOLD, RESET = ("\033[32m", "\033[31m", "\033[36m", "\033[2m", "\033[1m", "\033[0m") if _TTY else ("",) * 6
