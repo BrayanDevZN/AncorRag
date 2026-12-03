@@ -3,8 +3,15 @@
 # Sem `base_url` no agent, o modelo roda local (transformers).
 
 database:
-  collection_name: rag_data
-  size: 384
+  docs:
+    name: docs
+    size: 384
+  memory:
+    name: memory
+    size: 384
+  category:
+    name: category
+    size: 384
 
 chunking:
   size: 400
@@ -12,7 +19,7 @@ chunking:
 
 search:
   limit: 3
-  score: 0.4
+  score: 0.2
   field: and
 
 model: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2   # embeddings
@@ -25,5 +32,5 @@ config:
   api_key: dev-local-key   # use no header: Authorization: Bearer dev-local-key
   host: 127.0.0.1
   port: 8000
-  rate_limit: 100
+  rate_limit: 1000
   global_rate_limit: 10000

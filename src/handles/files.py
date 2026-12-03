@@ -10,9 +10,26 @@ BASE_DIR = Path(__file__).resolve().parent.parent / "data"
 
 @router.post("/")
 async def upload(file: UploadFile = File(...)):
+
+
     try:
 
+        EXTENSIONS = [".pdf", ".csv", ".md", ".txt"]
+
+        is_valid = False 
+        for ext in EXTENSIONS:
+            if str(file.filename).endswith(ext):
+                is_valid = True 
+                break 
+
+        if not is_valid:
+            raise HTTPException(
+                status_code=409,
+                detail="Invalid file"
+            )
+
         logger.info(f"Uploading file {file.filename}...")
+
 
         path = BASE_DIR / file.filename
         data = await file.read()
@@ -22,6 +39,7 @@ async def upload(file: UploadFile = File(...)):
         return {"status": True}
 
     except Exception as error:
+        logger.error(f"upload: {error}")
         raise HTTPException(
             status_code=501,
             detail=str(error)
@@ -30,7 +48,16 @@ async def upload(file: UploadFile = File(...)):
 # pega os nomes dos arquivos
 @router.get("/names")
 async def names() -> list[str]:
-    return sorted(p.name for p in BASE_DIR.iterdir() if p.is_file())
+
+    try:
+        return sorted(p.name for p in BASE_DIR.iterdir() if p.is_file())
+
+    except Exception as error:
+        logger.error(f"names: {error}")
+        raise HTTPException(
+            status_code=501,
+            detail=str(error)
+        )
 
 #Le o arqivo
 @router.get("/{file}")
@@ -49,20 +76,37 @@ async def download(file:str, with_content:str|None=None):
 
         logger.info(f"Reading {file}...")
 
+        medias = {
+            ".pdf": "application/pdf",
+            ".csv": "text/csv",
+            ".md": "text/markdown",
+            ".txt": "text/plain"
+        }
+        media = ""
+
+      
+        for ext in medias.keys():
+
+            if ext in file:
+                media = medias[ext]
+
+        
+
         
 
         if with_content is not None:
 
-            response = Response(content=path.read_bytes(), media_type="application/pdf")
+            response = Response(content=path.read_bytes(), media_type=media)
 
         else:
 
-            response = FileResponse(path, media_type="application/pdf", filename=path.name)
+            response = FileResponse(path, media_type=media, filename=path.name)
 
         logger.success(f"Readed file {file}")
 
         return response
     except Exception as error:
+        logger.error(f"download: {error}")
         raise HTTPException(
             status_code=501, 
             detail=str(error)
@@ -86,14 +130,15 @@ async def drop(file:str, request:Request):
 
         os.remove(path)
 
-        instance_db = request.app.state.instance_db
-        instance_db.delete(file_name=file)
+        instance_db = request.app.state.docs
+        instance_db.delete(key="file_name", value=file)
 
         logger.success(f"droped {file}")
 
         return {"status": True}
 
     except Exception as error:
+        logger.error(f"drop: {error}")
 
         raise HTTPException(
             status_code=501,

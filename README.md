@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  API de RAG para PDFs: envie documentos, o ancor divide em trechos, gera embeddings e guarda no Qdrant.<br>
+  API de RAG para documentos (PDF, Markdown, CSV e TXT): envie arquivos, o ancor divide em trechos, gera embeddings e guarda no Qdrant.<br>
   Depois é só perguntar: ele busca os trechos mais parecidos e um modelo de linguagem responde com base neles.<br>
   Roda 100% local, sem serviço externo.
 </p>
@@ -13,7 +13,7 @@
 <p align="center">
   <a href="https://github.com/BrayanDevZN/AncorRag/actions/workflows/build.yaml"><img alt="CI" src="https://github.com/BrayanDevZN/AncorRag/actions/workflows/build.yaml/badge.svg"></a>
   <img alt="100% local" src="https://img.shields.io/badge/100%25-local-2ECC71?style=for-the-badge">
-  <img alt="RAG" src="https://img.shields.io/badge/RAG-PDF-FF6F00?style=for-the-badge">
+  <img alt="RAG" src="https://img.shields.io/badge/RAG-PDF_MD_CSV_TXT-FF6F00?style=for-the-badge">
 </p>
 
 <p align="center">
@@ -57,7 +57,7 @@
 ## Como funciona
 
 ```
- PDF ──► pypdf ──► chunks ──► embeddings ──► Qdrant
+ arquivo ──► leitor ──► chunks ──► embeddings ──► Qdrant
          (texto     (400 chars,  (MiniLM        (cosseno)
          por página) overlap 60)  multilíngue)        │
                                                       ▼
@@ -67,8 +67,8 @@
                                    agente (Qwen 3B local) ──► resposta + score médio
 ```
 
-1. **Upload:** o PDF chega por `POST /documents/` (ou já está guardado em `/files`).
-2. **Leitura e divisão:** o `pypdf` extrai o texto de cada página e o `RecursiveCharacterTextSplitter` do LangChain corta em trechos, guardando `file_name`, `page` e `created_at`.
+1. **Upload:** o arquivo chega por `POST /documents/` (ou já está guardado em `/files`). Os tipos aceitos são `.pdf`, `.md`, `.csv` e `.txt`, escolhidos pela extensão do nome.
+2. **Leitura e divisão:** no PDF, o `pypdf` extrai o texto de cada página; nos outros tipos, os bytes são lidos como texto UTF-8. O `RecursiveCharacterTextSplitter` do LangChain corta em trechos, guardando `file_name` e `created_at`, mais `page` quando o arquivo é PDF (md, csv e txt não têm página).
 3. **Embedding:** o `sentence-transformers` (`paraphrase-multilingual-MiniLM-L12-v2`, 384 dimensões) transforma cada trecho em um vetor.
 4. **Armazenamento:** os vetores vão para uma collection do Qdrant. Sem `url` no yaml, o Qdrant roda em disco (`src/data/db`); com `url`, usa um servidor.
 5. **Busca:** a pergunta vira vetor e o Qdrant devolve os trechos mais próximos (`limit` e `score` configuráveis), com filtro opcional por arquivo e página.
@@ -134,7 +134,7 @@ from ancor import AncorClient
 
 client = AncorClient(url="http://localhost:8000", api_key="minha-chave")
 
-client.add(path="manual.pdf")                     # lê o PDF, divide em trechos e guarda no banco
+client.add(path="manual.pdf")                     # lê o arquivo, divide em trechos e guarda no banco
 
 resposta = client.query("quanto custa o café expresso?")
 print(resposta["response"])                       # o que o agente respondeu
@@ -154,8 +154,15 @@ env_file:                   # um ou mais .env (o primeiro tem prioridade)
 database:
   url:                      # vazio = Qdrant local em disco
   db_key:                   # api key do Qdrant (se usar servidor)
-  collection_name: rag_data
-  size: 384                 # dimensão do vetor (deve bater com o modelo)
+  docs:
+    name: docs
+    size: 384               # dimensão do vetor (deve bater com o modelo)
+  memory:
+    name: memory
+    size: 384
+  category:
+    name: category
+    size: 384
 
 chunking:
   size: 400
@@ -208,8 +215,12 @@ Onde os vetores ficam guardados (Qdrant).
 |---|---|---|
 | `url` | vazio | Endereço de um servidor Qdrant (ex.: `http://localhost:6333`). **Vazio = Qdrant embutido, gravando em `src/data/db`**, sem precisar subir nada. Se vazio, lê a variável `url_db`. Aceita `"{NOME}"`. |
 | `db_key` | vazio | API key do servidor Qdrant. Se vazio, lê a variável `db_key`. Não precisa no modo em disco. |
-| `collection_name` | `rag_data` | Nome da collection. Use nomes diferentes para separar bases de documentos. |
-| `size` | `384` | Dimensão dos vetores. **Tem que ser igual à dimensão do modelo de `model`.** |
+| `docs.name` | `docs` | Nome da collection dos documentos. Use nomes diferentes para separar bases. |
+| `docs.size` | `384` | Dimensão dos vetores. **Tem que ser igual à dimensão do modelo de `model`.** |
+| `memory.name` | `memory` | Nome da collection da memória (rota `/memory`). |
+| `memory.size` | `384` | Dimensão dos vetores da memória. Também deve bater com `model`. |
+| `category.name` | `category` | Nome da collection das categorias (rota `/category`). |
+| `category.size` | `384` | Dimensão dos vetores das categorias. Também deve bater com `model`. |
 
 #### `chunking`
 
@@ -232,7 +243,7 @@ Como a busca responde a uma pergunta.
 
 #### `model`
 
-Id do modelo de **embeddings** no Hugging Face. Padrão: `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (384 dimensões, multilíngue). É baixado na primeira execução. Lembre de casar com `database.size`.
+Id do modelo de **embeddings** no Hugging Face. Padrão: `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (384 dimensões, multilíngue). É baixado na primeira execução. Lembre de casar com `database.docs.size`, `database.memory.size` e `database.category.size`.
 
 #### `agent`
 
@@ -327,7 +338,8 @@ env_file: .env
 database:
   url: "{QDRANT_URL}"
   db_key: "{QDRANT_KEY}"      # ou deixe vazio e defina db_key no ambiente
-  collection_name: manuais
+  docs:
+    name: manuais
 
 agent:
   base_url: http://localhost:11434/v1
@@ -368,10 +380,19 @@ Todas as rotas pedem o header `Authorization: Bearer <api_key>`.
 | `GET` | `/files/names` | Lista os arquivos guardados |
 | `GET` | `/files/{file}` | Baixa um arquivo (`?with_content=true` devolve os bytes) |
 | `DELETE` | `/files/{file}` | Apaga um arquivo e também os trechos dele no banco |
-| `POST` | `/documents/` | Envia um PDF, divide e salva no banco |
+| `POST` | `/documents/` | Envia um arquivo (`.pdf`, `.md`, `.csv` ou `.txt`), divide e salva no banco |
 | `POST` | `/documents/file/{filename}` | Salva no banco um arquivo que já está em `/files` |
 | `DELETE` | `/documents/{filename}` | Apaga do banco os trechos de um arquivo (não apaga o arquivo de `/files`) |
 | `GET` | `/documents/?file=&page=` | Pergunta aos documentos. O corpo é a pergunta, como texto JSON, e a resposta é `{"response": texto do agente, "score": média dos scores dos trechos}` |
+| `POST` | `/memory/{instance}` | Guarda na memória um texto ou uma lista de textos, associados à `instance` (ex.: um usuário ou sessão). O corpo é o texto, ou a lista, em JSON |
+| `GET` | `/memory/?instance=` | Pergunta à memória. O corpo é a pergunta, como texto JSON. Sem `instance`, busca em todas. A resposta é `{"response": texto do agente, "score": média dos scores}`, ou `"not found points"` (201) se nada passar do score mínimo |
+| `DELETE` | `/memory/{instance}` | Apaga toda a memória daquela `instance` |
+| `POST` | `/category/` | Registra uma categoria (texto) ou uma lista de categorias. O corpo é o texto, ou a lista, em JSON. Registrar de novo uma categoria com o mesmo nome a substitui |
+| `GET` | `/category/` | Classifica um texto. O corpo é o texto, como JSON, e a resposta é `{"category": a mais próxima, "score": similaridade}`, ou `null` se nenhuma categoria passar do score mínimo |
+| `GET` | `/category/names` | Lista o nome de todas as categorias registradas |
+| `DELETE` | `/category/{category}` | Apaga uma categoria |
+| `POST` | `/embendings/` | Gera os embeddings de uma lista de textos. O corpo é a lista, em JSON, e a resposta é `{texto: vetor}` (textos repetidos viram uma chave só) |
+| `GET` | `/embendings/` | Compara dois textos. O corpo é `{"text": ..., "check_text": ...}` e a resposta é a similaridade de cosseno, um número perto de 1 quando são parecidos |
 
 ```bash
 curl -H "Authorization: Bearer $API_KEY" -F "file=@manual.pdf" http://localhost:8000/documents/
@@ -380,7 +401,31 @@ curl -X GET -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/js
      -d '"quanto custa o café expresso?"' "http://localhost:8000/documents/?file=manual.pdf&page=2"
 
 curl -X DELETE -H "Authorization: Bearer $API_KEY" http://localhost:8000/documents/manual.pdf
+
+curl -X POST -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
+     -d '["o usuário prefere café sem açúcar", "mora em Recife"]' http://localhost:8000/memory/user-1
+
+curl -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
+     -d '"como o usuário toma café?"' "http://localhost:8000/memory/?instance=user-1"
+
+curl -X POST -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
+     -d '["esportes: futebol, basquete, corrida", "culinaria: receitas, comida, tempero"]' http://localhost:8000/category/
+
+curl -X GET -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
+     -d '"o time venceu o campeonato"' http://localhost:8000/category/
+
+curl -X POST -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
+     -d '["cafeteria", "expresso"]' http://localhost:8000/embendings/
+
+curl -X GET -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
+     -d '{"text": "quanto custa o café?", "check_text": "qual o preço do expresso?"}' http://localhost:8000/embendings/
 ```
+
+**Categorias.** A rota `/category` compara o texto com o *nome* de cada categoria (o embedding é feito sobre o nome), então um nome de uma palavra só costuma dar score baixo para frases longas. Prefira nomes descritivos, como `"esportes: futebol, basquete, corrida"`, e ajuste `search.score` se a resposta vier `null` com frequência. A collection é configurada em `database.category` (`name` e `size`).
+
+As rotas de `/embendings` usam o mesmo modelo de embeddings do `model` no yaml (o que vai para o Qdrant), então os vetores e os scores são comparáveis com os da busca.
+
+**Tipos de arquivo.** O tipo vem da extensão do nome: `.pdf`, `.md`, `.csv` e `.txt`. O PDF guarda o número da página em cada trecho (dá para filtrar com `page=`); os outros guardam só `file_name` e `created_at`, então filtre pela pergunta com `file=`. Os arquivos de texto são lidos como UTF-8. No download (`GET /files/{file}`), o `Content-Type` acompanha a extensão: `application/pdf`, `text/markdown`, `text/csv` ou `text/plain`.
 
 Se a busca não achar nenhum trecho (por exemplo, `file` inexistente ou nada acima do `search.score`), a rota de pergunta responde `201` com o texto `"not found points"`, sem chamar o agente.
 
@@ -398,7 +443,7 @@ client = AncorClient(url="http://localhost:8000", api_key="minha-chave")
 client.health()                                    # testa a conexão (tenta 3 vezes)
 
 # Documentos (banco vetorial)
-client.add(path="manual.pdf")                      # lê o arquivo e envia
+client.add(path="manual.pdf")                      # lê o arquivo e envia (.pdf, .md, .csv ou .txt)
 client.add(name="manual.pdf", content=pdf_bytes)   # ou envia bytes brutos
 client.add_from_storage("manual.pdf")              # salva no banco um arquivo já guardado em /files
 client.delete_document("manual.pdf")               # apaga os trechos do arquivo no banco
@@ -406,26 +451,52 @@ client.delete_document("manual.pdf")               # apaga os trechos do arquivo
 dados = client.query("quanto custa o café expresso?", file="manual.pdf", page=2)
                                                    # {"response": "...", "score": 0.75}
 
+# Embeddings
+vetores = client.embendings(["cafeteria", "expresso"])   # {"cafeteria": [...384 floats], "expresso": [...]}
+nota = client.similarity("quanto custa o café?", "qual o preço do expresso?")
+                                                   # 0.7... (cosseno: perto de 1 = parecido)
+
+# Memória (textos por instância, ex.: um usuário ou sessão)
+client.add_memory("user-1", ["prefere café sem açúcar", "mora em Recife"])
+client.query_memory("como o usuário toma café?", instance="user-1")
+                                                   # {"response": "...", "score": 0.66}
+client.delete_memory("user-1")                     # apaga a memória da instância
+
+# Categorias
+client.add_category(["esportes: futebol, basquete", "culinaria: receitas, comida"])
+client.query_category("o time venceu o campeonato")   # {"category": "esportes: ...", "score": 0.39} ou None
+client.category_names()                            # nomes de todas as categorias registradas
+client.delete_category("culinaria: receitas, comida")
+
 # Arquivos brutos
 client.upload(path="manual.pdf")                   # guarda o arquivo no servidor
 client.names()                                     # ["manual.pdf"]
-client.download("manual.pdf")                      # bytes do PDF
+client.download("manual.pdf")                      # bytes do arquivo
 client.delete("manual.pdf")                        # apaga o arquivo e os trechos dele no banco
 ```
 
 | Método | O que faz |
 |---|---|
 | `health()` | Testa a conexão com a API |
-| `add(path=...)` / `add(name=, content=)` | Lê o PDF, divide e salva no banco |
+| `add(path=...)` / `add(name=, content=)` | Lê o arquivo (`.pdf`, `.md`, `.csv` ou `.txt`), divide e salva no banco |
 | `add_from_storage(filename)` | Salva no banco um arquivo que já está em `/files` |
 | `query(question, file=None, page=None, timeout=300)` | Pergunta aos documentos. `file` e `page` filtram a busca |
 | `delete_document(filename)` | Apaga do banco os trechos de um arquivo |
+| `embendings(texts)` | Gera os embeddings de uma lista de textos e devolve `{texto: vetor}` |
+| `similarity(text, check_text)` | Similaridade de cosseno entre dois textos (`float`) |
+| `add_memory(instance, content)` | Guarda um texto (ou lista de textos) na memória da `instance` |
+| `query_memory(question, instance=None, timeout=300)` | Pergunta à memória. Sem `instance`, busca em todas |
+| `delete_memory(instance)` | Apaga toda a memória da `instance` |
+| `add_category(categorys)` | Registra uma categoria (texto) ou uma lista delas |
+| `query_category(text)` | Devolve `{"category", "score"}` da categoria mais próxima, ou `None` se nenhuma passar do score mínimo |
+| `category_names()` | Lista o nome das categorias registradas |
+| `delete_category(category)` | Apaga uma categoria |
 | `upload(path=...)` / `upload(name=, content=)` | Guarda o arquivo bruto no servidor |
 | `names()` | Lista os arquivos guardados |
 | `download(file, with_content=False)` | Baixa um arquivo |
 | `delete(file)` | Apaga o arquivo e os trechos dele no banco |
 
-Os métodos já devolvem o JSON da resposta pronto (`dict`, `list` ou `str`); só o `download` devolve `bytes`. O `query` espera até 300 s por padrão (`timeout=`). Erros de rede, de uso e respostas HTTP 4xx/5xx viram `ClientAncorError`, com o status em `error.status_code` quando veio da API:
+Os métodos já devolvem o JSON da resposta pronto (`dict`, `list` ou `str`); só o `download` devolve `bytes`. O `query` e o `query_memory` esperam até 300 s por padrão (`timeout=`). Erros de rede, de uso e respostas HTTP 4xx/5xx viram `ClientAncorError`, com o status em `error.status_code` quando veio da API:
 
 ```python
 try:
@@ -445,26 +516,31 @@ src/
 ├── config/           # leitura do yaml e do .env
 ├── database/         # Qdrant: conexão, inserção e busca
 ├── agent/            # agente que responde (local ou API) e prompt.md
-├── utils/            # leitura do PDF, chunks e embeddings
+├── utils/            # leitura dos arquivos, chunks e embeddings
 ├── midlleware/       # api key, rate limit e latência
-├── handles/          # rotas: /documents, /files, /health
+├── handles/          # rotas: /documents, /files, /memory, /category, /embendings, /health
 └── client/           # cliente Python (um arquivo por rota)
 tests/                # um arquivo por caso de uso + main.py
 ```
 
 ## Testes
 
-Os testes chamam a API de verdade pelo cliente publicado (`from ancor import ...`, a lib instalada com `pip install ancor`, não a pasta `ancor/` do repositório), então o servidor precisa estar rodando em `http://127.0.0.1:8000` com a chave `dev-local-key` (a do `rag.yaml` de exemplo).
+Os testes chamam a API de verdade pelo cliente do próprio repositório (`src/client`), então não precisa instalar nem atualizar a lib publicada. O servidor precisa estar rodando em `http://127.0.0.1:8000` com a chave `dev-local-key` (a do `rag.yaml` de exemplo).
 
 ```bash
 ancor -d run                       # sobe o servidor em segundo plano
 python -m tests.main               # roda todos os arquivos de teste
 python -m tests.main health files  # só os arquivos cujo nome contém essas palavras
+python -m tests.main embend        # só os testes de embeddings e similaridade
 ```
 
 Os testes de `delete` rodam por último.
 
-Cada teste imprime a resposta retornada. Se algum falhar, o erro é levantado e a execução para. O `tests/sample.pdf` é um PDF fictício de 3 páginas usado nos testes.
+Cada arquivo de teste abre com um cabeçalho, como `TESTES DE CATEGORY`, e cada teste mostra `▶ nome_do_teste` antes de rodar e `ok` depois, para saber de qual seção é cada saída.
+
+Os testes de categoria (`tests/category.py`) registram 4 categorias (esportes, culinária, tecnologia e saúde), fazem 5 consultas por categoria comparando com a categoria esperada, e apagam as categorias no final, mesmo se algo falhar. Eles precisam de um `search.score` baixo, por isso o `rag.yaml` e o `test.yaml` de exemplo usam `score: 0.2` (o padrão do schema, sem yaml, é `0.4`). Para rodar a suíte com o `test.yaml`, suba o servidor com `ancor -f test.yaml run`.
+
+Cada teste imprime a resposta retornada. Se algum falhar, o erro é levantado e a execução para. Os arquivos `tests/sample.pdf` (3 páginas), `sample.csv`, `sample.md` e `sample.txt` são fictícios e usados nos testes.
 
 ## CI
 

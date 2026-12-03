@@ -2,7 +2,7 @@
 from fastapi import APIRouter, HTTPException, File, UploadFile, Request, Body
 from fastapi.responses import JSONResponse
 from src.utils.manage import ManageUtils
-from src.database.manage import QdrantManage
+from src.database.operations import QdrantOperation
 from src.agent.manage import AgentControl
 from src.logs import logger
 from pathlib import Path
@@ -15,11 +15,24 @@ router = APIRouter(prefix="/documents",tags=["documents"])
 async def upload(request:Request, file:UploadFile=File(...)):
 
     try:
+        EXTENSIONS = [".pdf", ".csv", ".md", ".txt"]
+
+        is_valid = False 
+        for ext in EXTENSIONS:
+            if str(file.filename).endswith(ext):
+                is_valid = True 
+                break 
+
+        if not is_valid:
+            raise HTTPException(
+                status_code=409,
+                detail="Invalid file"
+            )
 
         logger.info(f"Uploading {file.filename} to database...")
 
 
-        instance_db:QdrantManage = request.app.state.instance_db
+        instance_db:QdrantOperation = request.app.state.docs
         instance_util:ManageUtils = request.app.state.instance_utils
 
         content = await file.read()
@@ -34,6 +47,7 @@ async def upload(request:Request, file:UploadFile=File(...)):
         return {"status": True}
 
     except Exception as error:
+        logger.error(f"upload: {error}")
         raise HTTPException(
             status_code=501,
             detail=str(error)
@@ -48,7 +62,7 @@ async def upload_file(filename:str, request:Request):
         logger.info(f"Uploading {filename} to database...")
 
 
-        instance_db:QdrantManage = request.app.state.instance_db
+        instance_db:QdrantOperation = request.app.state.docs
         instance_util:ManageUtils = request.app.state.instance_utils
         
 
@@ -76,6 +90,7 @@ async def upload_file(filename:str, request:Request):
         return {"status": True}
 
     except Exception as error:
+        logger.error(f"upload_file: {error}")
         raise HTTPException(
             status_code=501,
             detail=str(error)
@@ -89,13 +104,22 @@ async def query(request:Request, question:str = Body(), file:str|None=None, page
     try:
 
 
-        instance_db:QdrantManage = request.app.state.instance_db
+        instance_db:QdrantOperation = request.app.state.docs
         instance_util:ManageUtils = request.app.state.instance_utils
         instance_agent:AgentControl = request.app.state.instance_agent
 
         vector = instance_util.encode(text=question)
 
-        query = instance_db.query(vector=vector, file=file, page=page)
+        conds = []
+        if file is not None:
+            conds.append({"key": "file_name", "value": file})
+
+
+        if page is not None:
+            conds.append({"key": "page", "value": page})
+
+
+        query = instance_db.query(vector=vector, fields=conds if conds else None)
 
         if not query.points:
             return JSONResponse(status_code=201, content="not found points")
@@ -114,6 +138,7 @@ async def query(request:Request, question:str = Body(), file:str|None=None, page
         return data
 
     except Exception as error:
+        logger.error(f"query: {error}")
         raise HTTPException(
             status_code=501,
             detail=str(error)
@@ -124,9 +149,17 @@ async def query(request:Request, question:str = Body(), file:str|None=None, page
 @router.delete("/{filename}")
 async def delete(filename:str, request:Request):
 
+    try:
 
-    instance_db:QdrantManage = request.app.state.instance_db
-    instance_db.delete(file_name=filename)
+        instance_db:QdrantOperation = request.app.state.docs
+        instance_db.delete(key="file_name", value=filename)
 
-    return {"status": True}
+        return {"status": True}
+
+    except Exception as error:
+        logger.error(f"delete: {error}")
+        raise HTTPException(
+            status_code=501,
+            detail=str(error)
+        )
 

@@ -1,16 +1,19 @@
-from .connect import Client 
+from qdrant_client import QdrantClient
 from qdrant_client.models import PointStruct, Filter,  MatchValue, FieldCondition, FilterSelector
 from src.logs import logger
 from src.exceptions import DatabaseError
 import uuid
 from typing import Literal
-class QdrantManage(Client):
-    def __init__(self, url:str|None, key:str|None, threshold:float,
-                 limit:int, field:Literal["and", "or"],
-                 collection:str, size:int)->None:
+from .migrate import Collection
+class QdrantOperation:
+    def __init__(self,client:QdrantClient, threshold:float,
+                 limit:int, field:Literal["and", "or"], collection:Collection)->None:
 
-        super().__init__(url, key, collection, size)
+        instance = collection
+        self.collection = instance.name 
+        self.client = client
 
+  
        
         self.thres = threshold
         self.limit = limit
@@ -66,21 +69,17 @@ class QdrantManage(Client):
             raise DatabaseError(error)
 
     #Cria a query
-    def query(self, vector:list, file:str|None=None, page:int|None=None):
+    def query(self, vector:list, fields:list[dict]|None=None):
 
         try: 
 
             logger.info("Creating query...")
 
             conds = []
+            if fields is not None:
+                for field in fields:
+                    conds.append(FieldCondition(key=field["key"],match=MatchValue(value=field["value"])))
 
-            if file is not None:
-
-                conds.append(FieldCondition(key="file_name",match=MatchValue(value=file)))
-
-            if page is not None:
-
-                conds.append(FieldCondition(key="page", match=MatchValue(value=page)))
 
 
             options = {
@@ -102,7 +101,44 @@ class QdrantManage(Client):
             raise DatabaseError(error)
 
 
-    def delete(self, file_name:str) -> None:
+    #Pega todos os points (sem limite), paginando com scroll
+    def scroll(self, fields:list[dict]|None=None, with_vectors:bool=False, batch_size:int=256) -> list:
+
+        try:
+
+            logger.info("Scrolling points...")
+
+            conds = [FieldCondition(key=f["key"], match=MatchValue(value=f["value"]))
+                     for f in (fields or [])]
+
+            filter = None
+            if conds:
+                filter = Filter(must=conds) if self.field == "and" else Filter(should=conds)
+
+            points = []
+            offset = None
+
+            while True:
+                batch, offset = self.client.scroll(collection_name=self.collection,
+                                                   scroll_filter=filter,
+                                                   limit=batch_size,
+                                                   offset=offset,
+                                                   with_payload=True,
+                                                   with_vectors=with_vectors)
+                points.extend(batch)
+
+                if offset is None:
+                    break
+
+            logger.success(f"Scrolled {len(points)} points")
+
+            return points
+
+        except Exception as error:
+            raise DatabaseError(error)
+
+
+    def delete(self, key:str, value:str) -> None:
 
         logger.info("Droping point...")
 
@@ -111,7 +147,7 @@ class QdrantManage(Client):
             points_selector=FilterSelector(
                 filter=Filter(
                     must=[
-                        FieldCondition(key="file_name", match=MatchValue(value=file_name))
+                        FieldCondition(key=key, match=MatchValue(value=value))
                     ]
                 )
             )

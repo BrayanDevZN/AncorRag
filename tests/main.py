@@ -2,15 +2,20 @@
 import importlib
 import sys
 from pathlib import Path
+from tests.common import banner, BOLD, GREEN, RESET
 
 DIR = Path(__file__).resolve().parent
 
 
-#Pega os arquivos test_*.py (pode filtrar pelo nome: python -m tests.main files)
+#Arquivos de apoio que não contêm testes
+IGNORED = {"__init__", "common", "main"}
+
+
+#Pega os arquivos de teste, todos os .py da pasta menos os de apoio (pode filtrar pelo nome: python -m tests.main files)
 def get_files(filters: list[str]) -> list[str]:
 
     #Os testes de delete rodam por último, depois de todo o resto
-    names = sorted((path.stem for path in DIR.glob("test_*.py")),
+    names = sorted((path.stem for path in DIR.glob("*.py") if path.stem not in IGNORED),
                    key=lambda name: ("delete" in name, name))
 
     if filters:
@@ -26,7 +31,7 @@ def main() -> None:
 
     for name in get_files(sys.argv[1:]):
 
-        print(f"== {name}")
+        banner(name)
         module = importlib.import_module(f"tests.{name}")
 
         tests = [getattr(module, attr) for attr in dir(module)
@@ -34,11 +39,12 @@ def main() -> None:
 
         for test in tests:
 
+            print(f"\n{BOLD}▶ {test.__name__}{RESET}")
             test()
             passed += 1
-            print(f"ok    {test.__name__}")
+            print(f"{GREEN}ok{RESET}  {test.__name__}")
 
-    print(f"\n{passed} passed")
+    print(f"\n{GREEN}{BOLD}{passed} passed{RESET}")
 
 
 if __name__ == "__main__":

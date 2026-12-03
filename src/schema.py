@@ -20,12 +20,26 @@ def resolve_env(value):
     return os.environ[name]
 
 
+class ConfigDbDocs(BaseModel):
+    size: int = Field(default=384)
+    name: str = Field(default="docs")
+
+
+class ConfigDbMemory(BaseModel):
+    size: int = Field(default=384)
+    name: str = Field(default="memory")
+
+class ConfigDbCategory(BaseModel):
+    size: int = Field(default=384)
+    name: str = Field(default="category")
+
 class Database(BaseModel):
 
     url: str | None = Field(default=None)
-    collection_name: str = Field(default="rag_data")
-    size: int = Field(default=384)
     db_key: str | None = Field(default=None)
+    memory: ConfigDbMemory = Field(default_factory=ConfigDbMemory)
+    docs: ConfigDbDocs = Field(default_factory=ConfigDbDocs)
+    category: ConfigDbCategory = Field(default_factory=ConfigDbCategory)
 
     @field_validator("url", mode="before")
     @classmethod
