@@ -39,6 +39,7 @@ async def insert(instance:str, request:Request, content:str|list[str]=Body()):
 
 
     except Exception as error:
+        logger.error(f"insert: {error}")
 
         raise HTTPException(
             status_code=501,
@@ -76,6 +77,7 @@ async def query(request:Request, instance:str|None=None, question: str = Body())
         return data
 
     except Exception as error:
+        logger.error(f"query: {error}")
         raise HTTPException(
             status_code=501,
             detail=str(error)
@@ -85,11 +87,19 @@ async def query(request:Request, instance:str|None=None, question: str = Body())
 @router.delete("/{instance}")
 async def delete(instance:str, request:Request):
 
+    try:
 
-    instance_db:QdrantOperation = request.app.state.memory
-    instance_db.delete(key="instance", value=instance)
+        instance_db:QdrantOperation = request.app.state.memory
+        instance_db.delete(key="instance", value=instance)
 
-    return {"status": True}
+        return {"status": True}
+
+    except Exception as error:
+        logger.error(f"delete: {error}")
+        raise HTTPException(
+            status_code=501,
+            detail=str(error)
+        )
 
 
                 

@@ -243,7 +243,7 @@ Como a busca responde a uma pergunta.
 
 #### `model`
 
-Id do modelo de **embeddings** no Hugging Face. Padrão: `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (384 dimensões, multilíngue). É baixado na primeira execução. Lembre de casar com `database.docs.size` e `database.memory.size`.
+Id do modelo de **embeddings** no Hugging Face. Padrão: `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (384 dimensões, multilíngue). É baixado na primeira execução. Lembre de casar com `database.docs.size`, `database.memory.size` e `database.category.size`.
 
 #### `agent`
 
@@ -387,6 +387,10 @@ Todas as rotas pedem o header `Authorization: Bearer <api_key>`.
 | `POST` | `/memory/{instance}` | Guarda na memória um texto ou uma lista de textos, associados à `instance` (ex.: um usuário ou sessão). O corpo é o texto, ou a lista, em JSON |
 | `GET` | `/memory/?instance=` | Pergunta à memória. O corpo é a pergunta, como texto JSON. Sem `instance`, busca em todas. A resposta é `{"response": texto do agente, "score": média dos scores}`, ou `"not found points"` (201) se nada passar do score mínimo |
 | `DELETE` | `/memory/{instance}` | Apaga toda a memória daquela `instance` |
+| `POST` | `/category/` | Registra uma categoria (texto) ou uma lista de categorias. O corpo é o texto, ou a lista, em JSON. Registrar de novo uma categoria com o mesmo nome a substitui |
+| `GET` | `/category/` | Classifica um texto. O corpo é o texto, como JSON, e a resposta é `{"category": a mais próxima, "score": similaridade}`, ou `null` se nenhuma categoria passar do score mínimo |
+| `GET` | `/category/names` | Lista o nome de todas as categorias registradas |
+| `DELETE` | `/category/{category}` | Apaga uma categoria |
 | `POST` | `/embendings/` | Gera os embeddings de uma lista de textos. O corpo é a lista, em JSON, e a resposta é `{texto: vetor}` (textos repetidos viram uma chave só) |
 | `GET` | `/embendings/` | Compara dois textos. O corpo é `{"text": ..., "check_text": ...}` e a resposta é a similaridade de cosseno, um número perto de 1 quando são parecidos |
 
@@ -405,11 +409,19 @@ curl -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
      -d '"como o usuário toma café?"' "http://localhost:8000/memory/?instance=user-1"
 
 curl -X POST -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
+     -d '["esportes: futebol, basquete, corrida", "culinaria: receitas, comida, tempero"]' http://localhost:8000/category/
+
+curl -X GET -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
+     -d '"o time venceu o campeonato"' http://localhost:8000/category/
+
+curl -X POST -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
      -d '["cafeteria", "expresso"]' http://localhost:8000/embendings/
 
 curl -X GET -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
      -d '{"text": "quanto custa o café?", "check_text": "qual o preço do expresso?"}' http://localhost:8000/embendings/
 ```
+
+**Categorias.** A rota `/category` compara o texto com o *nome* de cada categoria (o embedding é feito sobre o nome), então um nome de uma palavra só costuma dar score baixo para frases longas. Prefira nomes descritivos, como `"esportes: futebol, basquete, corrida"`, e ajuste `search.score` se a resposta vier `null` com frequência. A collection é configurada em `database.category` (`name` e `size`).
 
 As rotas de `/embendings` usam o mesmo modelo de embeddings do `model` no yaml (o que vai para o Qdrant), então os vetores e os scores são comparáveis com os da busca.
 
@@ -487,7 +499,7 @@ src/
 ├── agent/            # agente que responde (local ou API) e prompt.md
 ├── utils/            # leitura dos arquivos, chunks e embeddings
 ├── midlleware/       # api key, rate limit e latência
-├── handles/          # rotas: /documents, /files, /memory, /embendings, /health
+├── handles/          # rotas: /documents, /files, /memory, /category, /embendings, /health
 └── client/           # cliente Python (um arquivo por rota)
 tests/                # um arquivo por caso de uso + main.py
 ```
@@ -504,6 +516,10 @@ python -m tests.main embend        # só os testes de embeddings e similaridade
 ```
 
 Os testes de `delete` rodam por último.
+
+Cada arquivo de teste abre com um cabeçalho, como `TESTES DE CATEGORY`, e cada teste mostra `▶ nome_do_teste` antes de rodar e `ok` depois, para saber de qual seção é cada saída.
+
+Os testes de categoria (`tests/category.py`) registram 4 categorias (esportes, culinária, tecnologia e saúde), fazem 5 consultas por categoria comparando com a categoria esperada, e apagam as categorias no final, mesmo se algo falhar. Eles precisam de um `search.score` baixo, por isso o `test.yaml` usa `score: 0.2` (o `rag.yaml` usa `0.4`). Para rodar a suíte com o `test.yaml`, suba o servidor com `ancor -f test.yaml run`.
 
 Cada teste imprime a resposta retornada. Se algum falhar, o erro é levantado e a execução para. Os arquivos `tests/sample.pdf` (3 páginas), `sample.csv`, `sample.md` e `sample.txt` são fictícios e usados nos testes.
 

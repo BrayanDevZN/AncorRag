@@ -78,7 +78,10 @@ def banner(name: str) -> None:
 def run(*tests) -> None:
 
     if tests:
-        banner(tests[0].__module__.removeprefix("tests."))
+        #Rodando direto (python -m tests.nome) o módulo vira __main__, então pega o nome pelo spec
+        spec = tests[0].__globals__.get("__spec__")
+        module = spec.name if spec else tests[0].__module__
+        banner(module.removeprefix("tests."))
 
     for test in tests:
         print(f"\n{BOLD}▶ {test.__name__}{RESET}")

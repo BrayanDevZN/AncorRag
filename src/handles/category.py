@@ -46,6 +46,7 @@ async def create_category(request: Request, categorys: str|list[str] = Body()):
         return {"status": True}
 
     except Exception as error:
+        logger.error(f"create_category: {error}")
         raise HTTPException(
             status_code=501,
             detail=str(error)
@@ -75,6 +76,7 @@ async def query(request:Request, text:str=Body()):
         return data 
 
     except Exception as error:
+        logger.error(f"query: {error}")
 
         raise HTTPException(
             status_code=501, 
@@ -95,6 +97,7 @@ async def get_names(request:Request):
 
     
     except Exception as error:
+        logger.error(f"get_names: {error}")
 
         raise HTTPException(
             status_code=501, 
@@ -114,6 +117,7 @@ async def delete(category:str, request:Request):
         return {"status": True}
 
     except Exception as error:
+        logger.error(f"delete: {error}")
 
         raise HTTPException(
             status_code=501, 

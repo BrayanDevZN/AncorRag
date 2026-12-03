@@ -8,13 +8,13 @@ from .schema import SchemaYaml
 from .logs import logger
 import uvicorn 
 import src.database.module as db
-
+from .lifespan import lifespan
 class Aplication:
 
     def __init__(self, schema:SchemaYaml)->None:
 
         self.schema = schema 
-        self.app = FastAPI()
+        self.app = FastAPI(lifespan=lifespan)
 
 
     #Cria os objetos
@@ -27,6 +27,7 @@ class Aplication:
         search = self.schema.search
         instance_client = db.Client(url=database.url, key=database.db_key)
         client = instance_client.get_client()
+        self.app.state.client = client
         docs = db.Collection(client=client, collection_name=database.docs.name, size=database.docs.size)
 
         instance_docs = db.QdrantOperation(client=client, collection=docs, threshold=search.score, limit=search.limit,

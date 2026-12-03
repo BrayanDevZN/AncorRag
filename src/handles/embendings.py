@@ -1,5 +1,6 @@
 from fastapi import APIRouter, HTTPException, Body, Request
 from src.utils.manage import ManageUtils
+from src.logs import logger
 
 router = APIRouter(prefix="/embendings", tags=["embendings"])
 
@@ -19,6 +20,7 @@ async def generate(request:Request,contents: list = Body()):
 
         return vectors
     except Exception as error:
+        logger.error(f"generate: {error}")
         raise HTTPException(
             status_code=501,
             detail=str(error)
@@ -35,6 +37,7 @@ async def cos(request:Request, text:str = Body(), check_text:str = Body()):
         return result
 
     except Exception as error:
+        logger.error(f"cos: {error}")
         raise HTTPException(
             status_code=501, 
             detail=str(error)

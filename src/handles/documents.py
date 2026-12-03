@@ -47,6 +47,7 @@ async def upload(request:Request, file:UploadFile=File(...)):
         return {"status": True}
 
     except Exception as error:
+        logger.error(f"upload: {error}")
         raise HTTPException(
             status_code=501,
             detail=str(error)
@@ -89,6 +90,7 @@ async def upload_file(filename:str, request:Request):
         return {"status": True}
 
     except Exception as error:
+        logger.error(f"upload_file: {error}")
         raise HTTPException(
             status_code=501,
             detail=str(error)
@@ -136,6 +138,7 @@ async def query(request:Request, question:str = Body(), file:str|None=None, page
         return data
 
     except Exception as error:
+        logger.error(f"query: {error}")
         raise HTTPException(
             status_code=501,
             detail=str(error)
@@ -146,9 +149,17 @@ async def query(request:Request, question:str = Body(), file:str|None=None, page
 @router.delete("/{filename}")
 async def delete(filename:str, request:Request):
 
+    try:
 
-    instance_db:QdrantOperation = request.app.state.docs
-    instance_db.delete(key="file_name", value=filename)
+        instance_db:QdrantOperation = request.app.state.docs
+        instance_db.delete(key="file_name", value=filename)
 
-    return {"status": True}
+        return {"status": True}
+
+    except Exception as error:
+        logger.error(f"delete: {error}")
+        raise HTTPException(
+            status_code=501,
+            detail=str(error)
+        )
 

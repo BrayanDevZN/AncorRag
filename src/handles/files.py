@@ -39,6 +39,7 @@ async def upload(file: UploadFile = File(...)):
         return {"status": True}
 
     except Exception as error:
+        logger.error(f"upload: {error}")
         raise HTTPException(
             status_code=501,
             detail=str(error)
@@ -47,7 +48,16 @@ async def upload(file: UploadFile = File(...)):
 # pega os nomes dos arquivos
 @router.get("/names")
 async def names() -> list[str]:
-    return sorted(p.name for p in BASE_DIR.iterdir() if p.is_file())
+
+    try:
+        return sorted(p.name for p in BASE_DIR.iterdir() if p.is_file())
+
+    except Exception as error:
+        logger.error(f"names: {error}")
+        raise HTTPException(
+            status_code=501,
+            detail=str(error)
+        )
 
 #Le o arqivo
 @router.get("/{file}")
@@ -96,6 +106,7 @@ async def download(file:str, with_content:str|None=None):
 
         return response
     except Exception as error:
+        logger.error(f"download: {error}")
         raise HTTPException(
             status_code=501, 
             detail=str(error)
@@ -127,6 +138,7 @@ async def drop(file:str, request:Request):
         return {"status": True}
 
     except Exception as error:
+        logger.error(f"drop: {error}")
 
         raise HTTPException(
             status_code=501,
