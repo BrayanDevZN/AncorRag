@@ -20,7 +20,7 @@ class LocalModel:
                     
             ]
 
-        response = self.model(template, max_new_tokens=self.tokens)
+        response = self.model(template, max_new_tokens=self.tokens, do_sample=False)
         return response[0]["generated_text"][-1]["content"]
 
         
