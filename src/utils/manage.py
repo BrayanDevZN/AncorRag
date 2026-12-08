@@ -39,8 +39,10 @@ class ManageUtils(Sentence):
 
     def rank(self, question: str, chunks:list[str]) -> list:
 
-        return self.reranking.rank(question=question, chunks=chunks)
+        result = self.reranking.rank(question=question, chunks=chunks)
+        content = {result[number]: chunk for number, chunk in enumerate(chunks)}
 
+        return content
     
        
     

@@ -42,3 +42,32 @@ async def cos(request:Request, text:str = Body(), check_text:str = Body()):
             status_code=501, 
             detail=str(error)
         )
+
+#Rota pra fazer reranking
+@router.post("/reranking")
+async def rank(request: Request, question:str = Body(), chunks:str = Body()):
+
+    try:
+
+        instance_util:ManageUtils = request.app.state.instance_utils
+
+        if instance_util.reranking is None:
+
+            raise HTTPException(
+                status_code=409, 
+                detail="Not exists reranking instance"
+            )
+
+        result = instance_util.rank(question=question, chunks=chunks)
+
+        return result
+
+    except Exception as error:
+
+        logger.error(f"Error: {error}")
+        raise HTTPException(
+            status_code=501,
+            detail=str(error)
+        )
+
+

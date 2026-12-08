@@ -43,7 +43,8 @@ class Aplication:
         chunking = self.schema.chunking
 
 
-        instance_utils = ManageUtils(model=self.schema.model, chunk_size=chunking.size, chunk_overlap=chunking.overlap)
+        instance_utils = ManageUtils(model=self.schema.model.embendings, chunk_size=chunking.size, chunk_overlap=chunking.overlap,
+                                     reranking_model=self.schema.model.reranking)
 
         instance_agent = AgentControl(model_name=self.schema.agent.model_name, max_tokens=self.schema.agent.max_tokens,
                                       base_url=self.schema.agent.base_url, api_key=self.schema.agent.agent_api_key)
