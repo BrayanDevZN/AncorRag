@@ -37,10 +37,10 @@ class ManageUtils(Sentence):
         vectors = self.encode_chunks(content=chunks)
         return chunks, vectors
 
-    def rank(self, question: str, chunks:list[str]) -> list:
+    def rank(self, question: str, chunks:list[str]) -> dict:
 
         result = self.reranking.rank(question=question, chunks=chunks)
-        content = {result[number]: chunk for number, chunk in enumerate(chunks)}
+        content = {question[number]: value for number, value in enumerate(result)}
 
         return content
     

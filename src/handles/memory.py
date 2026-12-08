@@ -65,6 +65,10 @@ async def query(request:Request, instance:str|None=None, question: str = Body())
             return JSONResponse(status_code=201, content="not found points")
 
         payload = [p.payload["text"] for p in query_result.points]
+  
+        if instance_utils.reranking is not None:
+             payload = instance_utils.rank(question=question, chunks=payload).keys()
+             
         response = instance_agent.response(input=f"Query result: {payload} | question: {question}")
         scores = [q.score for q in query_result.points]
 
