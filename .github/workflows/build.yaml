@@ -4,10 +4,13 @@ on:
         branches:
             - main
             - develop
+            - develop-v2
     push:
         branches:
             - main
             - develop
+            - develop-v2
+
 
 jobs:
 
