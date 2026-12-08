@@ -11,10 +11,7 @@ class ManageUtils(Sentence):
 
         self.chunk_size = chunk_size
         self.chunk_overlap = chunk_overlap
-
-        if reranking_model is not None:
-           
-            self.reranking = Ranking(model=reranking_model)
+        self.reranking = Ranking(model=reranking_model) if reranking_model is not None else None
 
     def chunker(self, file_name:str, content:bytes) -> list:
 
