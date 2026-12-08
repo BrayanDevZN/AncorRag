@@ -45,7 +45,7 @@ async def cos(request:Request, text:str = Body(), check_text:str = Body()):
 
 #Rota pra fazer reranking
 @router.post("/reranking")
-async def rank(request: Request, question:str = Body(), chunks:str = Body()):
+async def rank(request: Request, question:str = Body(), chunks:list[str] = Body()):
 
     try:
 

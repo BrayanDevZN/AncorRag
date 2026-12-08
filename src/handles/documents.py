@@ -126,7 +126,8 @@ async def query(request:Request, question:str = Body(), file:str|None=None, page
         
         payload = [p.payload["content"] for p in query.points]
         if instance_util.reranking is not None:
-             payload = instance_util.rank(question=question, chunks=payload).keys()
+             payload = instance_util.rank(question=question, chunks=payload)
+             payload = [pl[0] for pl in payload]
              
         scores = [q.score for q in query.points]
         response_format = f"Query result: {payload} | question: {question}"

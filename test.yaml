@@ -25,7 +25,9 @@ search:
   score: 0.2
   field: and
 
-model: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2   # embeddings
+model:
+  embendings: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2   # embeddings
+  reranking: cross-encoder/mmarco-mMiniLMv2-L12-H384-v1                     # reranking (multilíngue, CrossEncoder)
 
 agent:
   base_url: http://localhost:1234/v1   # LM Studio

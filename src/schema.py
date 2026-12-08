@@ -73,7 +73,7 @@ class Config(BaseModel):
 
 class Model(BaseModel):
     embendings: str = Field(default="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
-    reranking: str = Field(default=None)
+    reranking: str | None = Field(default=None)
 
 class Agent(BaseModel):
     agent_api_key: str|None = Field(default=None, validate_default=True)

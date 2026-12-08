@@ -8,7 +8,7 @@ class Ranking:
 
         self.model = CrossEncoder(model)
 
-    def rank(self,question:str,  chunks: list[str]) -> list:
+    def rank(self,question:str,  chunks: list[str]) -> list[float]:
 
         try:
 
@@ -20,7 +20,7 @@ class Ranking:
 
             logger.success("Ranking generated successfully")
 
-            return result 
+            return result.tolist()
 
         except Exception as error:
             raise ReRankingError(error)
