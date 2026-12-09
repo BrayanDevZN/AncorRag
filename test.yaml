@@ -41,3 +41,6 @@ config:
   port: 8000
   rate_limit: 1000
   global_rate_limit: 10000
+
+cache:
+  expires: 60   # segundos que cada resposta fica no cache (src/data/.cache)

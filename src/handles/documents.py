@@ -2,7 +2,7 @@
 from fastapi import APIRouter, HTTPException, File, UploadFile, Request, Body
 from fastapi.responses import JSONResponse
 from src.utils.manage import ManageUtils
-from src.database.operations import QdrantOperation
+from src.database.module import QdrantOperation, CacheDb
 from src.agent.manage import AgentControl
 from src.logs import logger
 from pathlib import Path
@@ -16,6 +16,7 @@ async def upload(request:Request, file:UploadFile=File(...)):
 
     try:
         EXTENSIONS = [".pdf", ".csv", ".md", ".txt"]
+
 
         is_valid = False 
         for ext in EXTENSIONS:
@@ -34,6 +35,9 @@ async def upload(request:Request, file:UploadFile=File(...)):
 
         instance_db:QdrantOperation = request.app.state.docs
         instance_util:ManageUtils = request.app.state.instance_utils
+        instance_cache: CacheDb = request.app.state.cache
+        if instance_db.exists(key="file_name", value=file.filename):
+            instance_cache.clear()
 
         content = await file.read()
         content, vectors = instance_util.encode_content(file_name=file.filename, content=content)
@@ -43,6 +47,8 @@ async def upload(request:Request, file:UploadFile=File(...)):
         instance_db.insert_points(points=points)
 
         logger.success(f"{file.filename} uploaded successfully")
+
+        
 
         return {"status": True}
 
@@ -64,6 +70,8 @@ async def upload_file(filename:str, request:Request):
 
         instance_db:QdrantOperation = request.app.state.docs
         instance_util:ManageUtils = request.app.state.instance_utils
+
+
         
 
         path = BASE_DIR / filename
@@ -72,6 +80,10 @@ async def upload_file(filename:str, request:Request):
                 status_code=405,
                 detail=f"{filename} not exists"
             )
+
+        instance_cache: CacheDb = request.app.state.cache
+        if instance_db.exists(key="file_name", value=filename):
+            instance_cache.clear()
 
         
         with open(path, "rb") as f:
@@ -107,39 +119,46 @@ async def query(request:Request, question:str = Body(), file:str|None=None, page
         instance_db:QdrantOperation = request.app.state.docs
         instance_util:ManageUtils = request.app.state.instance_utils
         instance_agent:AgentControl = request.app.state.instance_agent
+        instance_cache: CacheDb = request.app.state.cache
 
-        vector = instance_util.encode(text=question)
+        name=f"category:?question:{question}{f"?file:{file}" if file is not None else ""}{f"?page:{page}" if page is not None else ""}"
+        cache = instance_cache.get(key=name)
+        if cache is None:
 
-        conds = []
-        if file is not None:
-            conds.append({"key": "file_name", "value": file})
+            vector = instance_util.encode(text=question)
+
+            conds = []
+            if file is not None:
+                conds.append({"key": "file_name", "value": file})
 
 
-        if page is not None:
-            conds.append({"key": "page", "value": page})
+            if page is not None:
+                conds.append({"key": "page", "value": page})
 
 
-        query = instance_db.query(vector=vector, fields=conds if conds else None)
+            query = instance_db.query(vector=vector, fields=conds if conds else None)
 
-        if not query.points:
-            return JSONResponse(status_code=201, content="not found points")
-        
-        payload = [p.payload["content"] for p in query.points]
-        if instance_util.reranking is not None:
-             payload = instance_util.rank(question=question, chunks=payload)
-             payload = [pl[0] for pl in payload]
-             
-        scores = [q.score for q in query.points]
-        response_format = f"Query result: {payload} | question: {question}"
-        response = instance_agent.response(response_format)
+            if not query.points:
+                return JSONResponse(status_code=201, content="not found points")
+            
+            payload = [p.payload["content"] for p in query.points]
+            if instance_util.reranking is not None:
+                payload = instance_util.rank(question=question, chunks=payload)
+                payload = [pl[0] for pl in payload]
+                
+            scores = [q.score for q in query.points]
+            response_format = f"Query result: {payload} | question: {question}"
+            response = instance_agent.response(response_format)
 
-        
-        
-        data = {
-            "response": response,
-            "score": sum(scores) / len(scores)
-        }
-        
+            
+            
+            data = {
+                "response": response,
+                "score": sum(scores) / len(scores)
+            }
+
+            instance_cache.set(key=name, value=data)
+            
 
         return data
 
@@ -158,7 +177,9 @@ async def delete(filename:str, request:Request):
     try:
 
         instance_db:QdrantOperation = request.app.state.docs
+        instance_cache: CacheDb = request.app.state.cache
         instance_db.delete(key="file_name", value=filename)
+        instance_cache.clear()
 
         return {"status": True}
 

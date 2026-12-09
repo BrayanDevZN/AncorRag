@@ -157,6 +157,18 @@ class QdrantOperation:
         logger.success("Droped point!")
 
 
+    def exists(self,key:str, value:str) -> bool:
+
+        result = self.client.scroll(
+            collection_name=self.collection,
+            scroll_filter=Filter(must=FieldCondition(
+                key=key, match=MatchValue(value=value)
+            ))
+        )
+
+        return True if result else False
+
+
 
 
 

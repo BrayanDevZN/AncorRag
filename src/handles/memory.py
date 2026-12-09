@@ -2,7 +2,7 @@
 from fastapi import APIRouter, HTTPException, Request, Body
 from fastapi.responses import JSONResponse
 from src.utils.manage import ManageUtils
-from src.database.operations import QdrantOperation
+from src.database.module import QdrantOperation, CacheDb
 from src.agent.manage import AgentControl
 from src.logs import logger
 from pathlib import Path
@@ -55,28 +55,37 @@ async def query(request:Request, instance:str|None=None, question: str = Body())
         instance_db:QdrantOperation = request.app.state.memory
         instance_utils:ManageUtils = request.app.state.instance_utils 
         instance_agent:AgentControl= request.app.state.instance_agent       
+        instance_cache:CacheDb = request.app.state.cache
 
-        fields = [{"key": "instance", "value": instance}] if instance is not None else None
+        ip = request.client.host if request.client is not None else "unknown"
+        name = f"memory:?ip:{ip}?question:{question}{f"?instance:{instance}" if instance is not None else ""}"
+        data = instance_cache.get(key=name)
 
-        vector = instance_utils.encode(text=question)
-        query_result = instance_db.query(vector=vector, fields=fields)
+        if data is None:
 
-        if not query_result.points:
-            return JSONResponse(status_code=201, content="not found points")
+            fields = [{"key": "instance", "value": instance}] if instance is not None else None
 
-        payload = [p.payload["text"] for p in query_result.points]
-  
-        if instance_utils.reranking is not None:
-             payload = instance_utils.rank(question=question, chunks=payload)
-             payload = [pl[0] for pl in payload]
-             
-        response = instance_agent.response(input=f"Query result: {payload} | question: {question}")
-        scores = [q.score for q in query_result.points]
+            vector = instance_utils.encode(text=question)
+            query_result = instance_db.query(vector=vector, fields=fields)
 
-        data = {
-            "response": response,
-            "score": sum(scores) / len(scores)
-        }
+            if not query_result.points:
+                return JSONResponse(status_code=201, content="not found points")
+
+            payload = [p.payload["text"] for p in query_result.points]
+    
+            if instance_utils.reranking is not None:
+                payload = instance_utils.rank(question=question, chunks=payload)
+                payload = [pl[0] for pl in payload]
+                
+            response = instance_agent.response(input=f"Query result: {payload} | question: {question}")
+            scores = [q.score for q in query_result.points]
+
+            data = {
+                "response": response,
+                "score": sum(scores) / len(scores)
+            }
+
+            instance_cache.set(key=name, value=data)
         
 
         return data
@@ -95,7 +104,9 @@ async def delete(instance:str, request:Request):
     try:
 
         instance_db:QdrantOperation = request.app.state.memory
+        instance_cache:CacheDb = request.app.state.cache
         instance_db.delete(key="instance", value=instance)
+        instance_cache.clear()
 
         return {"status": True}
 

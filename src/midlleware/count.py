@@ -19,33 +19,33 @@ class CountThread:
     #Incrementa os contadores (chamar com o lock já adquirido)
     def count(self, instance:str) -> None:
 
-        logger.info(f"Increment limit in {instance}...")
+            logger.info(f"Increment limit in {instance}...")
 
-        now = datetime.now(timezone.utc)
+            now = datetime.now(timezone.utc)
 
-        if self.global_now["exp"] <= now:
-            self.global_now["exp"] = now + timedelta(minutes=1)
-            self.global_now["count"] = 0
+            if self.global_now["exp"] <= now:
+                self.global_now["exp"] = now + timedelta(minutes=1)
+                self.global_now["count"] = 0
 
-        self.global_now["count"] +=1
+            self.global_now["count"] +=1
 
-        current = self.limit_now.get(instance)
+            current = self.limit_now.get(instance)
 
-        if current is None or now > current["exp"]:
-            count = 1
-            exp = now + timedelta(minutes=1)
+            if current is None or now > current["exp"]:
+                count = 1
+                exp = now + timedelta(minutes=1)
 
-        else:
-            count = current["count"]+1
-            exp = current["exp"]
+            else:
+                count = current["count"]+1
+                exp = current["exp"]
 
-        self.limit_now[instance] = {
-                "exp": exp,
-                "count": count
+            self.limit_now[instance] = {
+                    "exp": exp,
+                    "count": count
 
-        }
+            }
 
-        logger.success(f"{instance} incremented")
+            logger.success(f"{instance} incremented")
 
     async def get_instance(self, instance:str) -> str|None:
 

@@ -2,7 +2,7 @@
 from fastapi import APIRouter, HTTPException, File, UploadFile, Request, Body
 from fastapi.responses import JSONResponse
 from src.utils.manage import ManageUtils
-from src.database.operations import QdrantOperation
+from src.database.module import QdrantOperation, CacheDb
 from src.agent.manage import AgentControl
 from src.logs import logger
 from pathlib import Path
@@ -62,16 +62,28 @@ async def query(request:Request, text:str=Body()):
 
         instance_db:QdrantOperation = request.app.state.category
         instance_utils:ManageUtils = request.app.state.instance_utils
+        instance_cache:CacheDb = request.app.state.cache
 
-        vector = instance_utils.encode(text=text)
-        query = instance_db.query(vector=vector)
-        payload = [q.payload["category"] for q in query.points]
-        score = [q.score for q in query.points]
+        name = f"category:{text}"
 
-        data = {
-            "category": payload[0],
-            "score": score[0]
-        } if payload else None
+        data = instance_cache.get(key=name)
+
+        if data is None:
+
+            vector = instance_utils.encode(text=text)
+            query = instance_db.query(vector=vector)
+            payload = [q.payload["category"] for q in query.points]
+            score = [q.score for q in query.points]
+
+            data = {
+                "category": payload[0],
+                "score": score[0]
+            } if payload else None
+
+            instance_cache.set(key=name, value=data)
+
+
+
 
         return data 
 
@@ -111,8 +123,11 @@ async def delete(category:str, request:Request):
     try:
 
         instance_db:QdrantOperation = request.app.state.category
+        instance_cache:CacheDb = request.app.state.cache
 
         instance_db.delete(key="category", value=category)
+        instance_cache.delete(key=f"category:{category}")
+
 
         return {"status": True}
 

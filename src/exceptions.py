@@ -18,3 +18,6 @@ class AgentError(Exception):
 
 class ReRankingError(Exception):
     pass
+
+class CacheError(Exception):
+    pass
