@@ -49,6 +49,8 @@ class Aplication:
         instance_agent = AgentControl(model_name=self.schema.agent.model_name, max_tokens=self.schema.agent.max_tokens,
                                       base_url=self.schema.agent.base_url, api_key=self.schema.agent.agent_api_key)
 
+        instance_cache = db.CacheDb(expires=self.schema.cache.expires)
+
        
 
         self.app.state.memory = instance_memory
@@ -56,6 +58,7 @@ class Aplication:
         self.app.state.category = instance_category
         self.app.state.instance_utils = instance_utils
         self.app.state.instance_agent = instance_agent
+        self.app.state.cache = instance_cache
 
     
 

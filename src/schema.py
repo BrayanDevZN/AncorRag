@@ -95,6 +95,8 @@ class Agent(BaseModel):
         value = resolve_env(value)
         return value if value is not None else os.getenv("agent_base_url")
 
+class Cache(BaseModel):
+    expires:int = Field(default=60)
 
 class SchemaYaml(BaseModel):
 
@@ -105,6 +107,7 @@ class SchemaYaml(BaseModel):
     config: Config
     model: Model = Field(default_factory=Model)
     agent: Agent = Field(default_factory=Agent)
+    cache: Cache = Field(default_factory=Cache)
 
     #Aceita "env_file: .env" ou uma lista de arquivos
     @field_validator("env_file", mode="before")
