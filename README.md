@@ -64,6 +64,9 @@
  pergunta ──► embedding ──► busca por similaridade ──► trechos + arquivo + página
                                                               │
                                                               ▼
+                                              reranking (opcional, cross-encoder)
+                                                              │
+                                                              ▼
                                    agente (Qwen 3B local) ──► resposta + score médio
 ```
 
@@ -72,7 +75,8 @@
 3. **Embedding:** o `sentence-transformers` (`paraphrase-multilingual-MiniLM-L12-v2`, 384 dimensões) transforma cada trecho em um vetor.
 4. **Armazenamento:** os vetores vão para uma collection do Qdrant. Sem `url` no yaml, o Qdrant roda em disco (`src/data/db`); com `url`, usa um servidor.
 5. **Busca:** a pergunta vira vetor e o Qdrant devolve os trechos mais próximos (`limit` e `score` configuráveis), com filtro opcional por arquivo e página.
-6. **Resposta:** o agente recebe os textos dos trechos e a pergunta e responde só com base neles. O comportamento dele está em [`src/agent/prompt.md`](src/agent/prompt.md). Sem `agent.base_url`, o modelo roda local com `transformers`; com `base_url`, usa qualquer servidor compatível com a API da OpenAI.
+6. **Reranking (opcional):** com `model.reranking` no yaml, um cross-encoder lê a pergunta junto de cada trecho, dá uma nota de relevância e reordena os trechos do mais para o menos relevante antes de enviá-los ao agente. Sem essa opção, a ordem é a da busca vetorial.
+7. **Resposta:** o agente recebe os textos dos trechos e a pergunta e responde só com base neles. O comportamento dele está em [`src/agent/prompt.md`](src/agent/prompt.md). Sem `agent.base_url`, o modelo roda local com `transformers`; com `base_url`, usa qualquer servidor compatível com a API da OpenAI.
 
 Toda requisição passa por um middleware que exige `Authorization: Bearer <api_key>` e aplica limite de requisições por IP e global (por minuto).
 
@@ -173,7 +177,9 @@ search:
   score: 0.4                # similaridade mínima
   field: and                # filtros file/page combinados com "and" ou "or"
 
-model: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2   # embeddings
+model:
+  embendings: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2   # embeddings
+  reranking:                # vazio = sem reranking (ex.: cross-encoder/mmarco-mMiniLMv2-L12-H384-v1)
 
 agent:
   model_name: Qwen/Qwen2.5-3B-Instruct
@@ -243,7 +249,20 @@ Como a busca responde a uma pergunta.
 
 #### `model`
 
-Id do modelo de **embeddings** no Hugging Face. Padrão: `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (384 dimensões, multilíngue). É baixado na primeira execução. Lembre de casar com `database.docs.size`, `database.memory.size` e `database.category.size`.
+Os modelos usados na busca, ambos ids do Hugging Face e baixados na primeira execução.
+
+| Campo | Padrão | O que faz |
+|---|---|---|
+| `embendings` | `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` | Modelo de **embeddings** (384 dimensões, multilíngue). Lembre de casar com `database.docs.size`, `database.memory.size` e `database.category.size`. |
+| `reranking` | vazio | Modelo **cross-encoder** que reordena os trechos por relevância antes de irem ao agente. Vazio = reranking desligado. Um bom ponto de partida em português é `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`. |
+
+```yaml
+model:
+  embendings: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+  reranking: cross-encoder/mmarco-mMiniLMv2-L12-H384-v1
+```
+
+Com `reranking` ativo, as consultas de `/documents` e `/memory` passam a ordenar os trechos encontrados do mais para o menos relevante, e a rota `/embendings/reranking` fica disponível.
 
 #### `agent`
 
@@ -393,6 +412,7 @@ Todas as rotas pedem o header `Authorization: Bearer <api_key>`.
 | `DELETE` | `/category/{category}` | Apaga uma categoria |
 | `POST` | `/embendings/` | Gera os embeddings de uma lista de textos. O corpo é a lista, em JSON, e a resposta é `{texto: vetor}` (textos repetidos viram uma chave só) |
 | `GET` | `/embendings/` | Compara dois textos. O corpo é `{"text": ..., "check_text": ...}` e a resposta é a similaridade de cosseno, um número perto de 1 quando são parecidos |
+| `POST` | `/embendings/reranking` | Ordena trechos por relevância para uma pergunta (requer `model.reranking`). O corpo é `{"question": ..., "chunks": [...]}` e a resposta é a lista de pares `[trecho, nota]`, do mais para o menos relevante |
 
 ```bash
 curl -H "Authorization: Bearer $API_KEY" -F "file=@manual.pdf" http://localhost:8000/documents/
@@ -419,6 +439,9 @@ curl -X POST -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/j
 
 curl -X GET -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
      -d '{"text": "quanto custa o café?", "check_text": "qual o preço do expresso?"}' http://localhost:8000/embendings/
+
+curl -X POST -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
+     -d '{"question": "quanto custa o café?", "chunks": ["o expresso custa R$ 6", "a loja abre às 8h"]}' http://localhost:8000/embendings/reranking
 ```
 
 **Categorias.** A rota `/category` compara o texto com o *nome* de cada categoria (o embedding é feito sobre o nome), então um nome de uma palavra só costuma dar score baixo para frases longas. Prefira nomes descritivos, como `"esportes: futebol, basquete, corrida"`, e ajuste `search.score` se a resposta vier `null` com frequência. A collection é configurada em `database.category` (`name` e `size`).
@@ -516,7 +539,7 @@ src/
 ├── config/           # leitura do yaml e do .env
 ├── database/         # Qdrant: conexão, inserção e busca
 ├── agent/            # agente que responde (local ou API) e prompt.md
-├── utils/            # leitura dos arquivos, chunks e embeddings
+├── utils/            # leitura dos arquivos, chunks, embeddings e reranking
 ├── midlleware/       # api key, rate limit e latência
 ├── handles/          # rotas: /documents, /files, /memory, /category, /embendings, /health
 └── client/           # cliente Python (um arquivo por rota)

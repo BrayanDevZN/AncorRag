@@ -71,6 +71,10 @@ class Config(BaseModel):
     def resolve_placeholders(cls, value):
         return resolve_env(value)
 
+class Model(BaseModel):
+    embendings: str = Field(default="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+    reranking: str | None = Field(default=None)
+
 class Agent(BaseModel):
     agent_api_key: str|None = Field(default=None, validate_default=True)
     base_url: str|None = Field(default=None, validate_default=True)
@@ -99,7 +103,7 @@ class SchemaYaml(BaseModel):
     chunking: Chunking = Field(default_factory=Chunking)
     search: Search = Field(default_factory=Search)
     config: Config
-    model: str = Field(default="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+    model: Model = Field(default_factory=Model)
     agent: Agent = Field(default_factory=Agent)
 
     #Aceita "env_file: .env" ou uma lista de arquivos

@@ -15,3 +15,6 @@ class ClientAncorError(Exception):
 
 class AgentError(Exception):
     pass
+
+class ReRankingError(Exception):
+    pass
