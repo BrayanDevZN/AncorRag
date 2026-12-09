@@ -19,8 +19,6 @@ class CountThread:
     #Incrementa os contadores (chamar com o lock já adquirido)
     def count(self, instance:str) -> None:
 
-        with self.lock:
-
             logger.info(f"Increment limit in {instance}...")
 
             now = datetime.now(timezone.utc)

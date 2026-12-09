@@ -31,6 +31,7 @@
   <img alt="Sentence Transformers" src="https://img.shields.io/badge/Sentence_Transformers-6.3-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black">
   <img alt="LangChain Text Splitters" src="https://img.shields.io/badge/LangChain_Splitters-1.2-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white">
   <img alt="pypdf" src="https://img.shields.io/badge/pypdf-7.2-B71C1C?style=for-the-badge&logo=adobeacrobatreader&logoColor=white">
+  <img alt="DiskCache" src="https://img.shields.io/badge/DiskCache-5.6-4B8BBE?style=for-the-badge&logo=sqlite&logoColor=white">
 </p>
 
 <p align="center">
@@ -76,7 +77,8 @@
 4. **Armazenamento:** os vetores vão para uma collection do Qdrant. Sem `url` no yaml, o Qdrant roda em disco (`src/data/db`); com `url`, usa um servidor.
 5. **Busca:** a pergunta vira vetor e o Qdrant devolve os trechos mais próximos (`limit` e `score` configuráveis), com filtro opcional por arquivo e página.
 6. **Reranking (opcional):** com `model.reranking` no yaml, um cross-encoder lê a pergunta junto de cada trecho, dá uma nota de relevância e reordena os trechos do mais para o menos relevante antes de enviá-los ao agente. Sem essa opção, a ordem é a da busca vetorial.
-7. **Resposta:** o agente recebe os textos dos trechos e a pergunta e responde só com base neles. O comportamento dele está em [`src/agent/prompt.md`](src/agent/prompt.md). Sem `agent.base_url`, o modelo roda local com `transformers`; com `base_url`, usa qualquer servidor compatível com a API da OpenAI.
+7. **Cache:** antes de buscar, a API procura a mesma pergunta no cache em disco (`src/data/.cache`). Se achar, devolve a resposta guardada na hora, sem passar pelo Qdrant nem pelo agente. Se não achar, faz todo o caminho e guarda o resultado por `cache.expires` segundos.
+8. **Resposta:** o agente recebe os textos dos trechos e a pergunta e responde só com base neles. O comportamento dele está em [`src/agent/prompt.md`](src/agent/prompt.md). Sem `agent.base_url`, o modelo roda local com `transformers`; com `base_url`, usa qualquer servidor compatível com a API da OpenAI.
 
 Toda requisição passa por um middleware que exige `Authorization: Bearer <api_key>` e aplica limite de requisições por IP e global (por minuto).
 
@@ -193,6 +195,9 @@ config:
   port: 8000
   rate_limit: 100           # requisições por minuto, por IP
   global_rate_limit: 10000  # requisições por minuto, no total
+
+cache:
+  expires: 60               # segundos que cada resposta fica no cache
 ```
 
 ### Yaml mínimo
@@ -312,6 +317,34 @@ O servidor HTTP.
 | `port` | `8000` | Porta. |
 | `rate_limit` | `100` | Requisições por minuto por IP. |
 | `global_rate_limit` | `10000` | Requisições por minuto somando todos os IPs. |
+
+#### `cache`
+
+Guarda as respostas das consultas em disco (`src/data/.cache`, com [DiskCache](https://grantjenks.com/docs/diskcache/)). Quando a mesma consulta chega de novo, a resposta sai do cache, sem recalcular embeddings nem chamar o agente.
+
+| Campo | Padrão | O que faz |
+|---|---|---|
+| `expires` | `60` | Quantos segundos cada resposta fica guardada no cache. |
+
+```yaml
+cache:
+  expires: 60
+```
+
+O que passa pelo cache:
+
+| Rota | Chave |
+|---|---|
+| `GET /documents/` | pergunta + `file` + `page` |
+| `GET /memory/` | IP de quem pergunta + pergunta + `instance` |
+| `GET /category/` | texto classificado |
+| `POST /embendings/` | lista de textos |
+| `GET /embendings/` | `text` + `check_text` |
+| `POST /embendings/reranking` | pergunta + trechos |
+
+Na memória, o IP do usuário faz parte da chave, então cada cliente tem o seu próprio cache de respostas.
+
+O cache é renovado sozinho quando os dados mudam: reenviar um arquivo que já está no banco, apagar um documento ou apagar uma memória limpa o cache, e apagar uma categoria remove a entrada dela.
 
 ### Variáveis de ambiente (`"{NOME}"`)
 
@@ -537,7 +570,7 @@ src/
 ├── server.py         # monta o FastAPI (objetos, rotas, middleware, uvicorn)
 ├── schema.py         # modelo do yaml, com os valores padrão
 ├── config/           # leitura do yaml e do .env
-├── database/         # Qdrant: conexão, inserção e busca
+├── database/         # Qdrant (conexão, inserção e busca) e cache em disco
 ├── agent/            # agente que responde (local ou API) e prompt.md
 ├── utils/            # leitura dos arquivos, chunks, embeddings e reranking
 ├── midlleware/       # api key, rate limit e latência

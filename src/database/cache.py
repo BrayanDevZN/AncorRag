@@ -64,6 +64,17 @@ class CacheDb:
             raise CacheError(error)
 
 
+    def clear(self) -> None:
+
+        with self.lock:
+
+            logger.info("droping all...")
+
+            self.instance.clear()
+
+            logger.success("Droped successfully")
+
+
 
     
 
