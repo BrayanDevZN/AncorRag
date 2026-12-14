@@ -46,6 +46,10 @@ local = [
     "transformers",
     "torch",
 ]
+# pip install "ancor[mcp]" -> sobe o servidor MCP (ancor --server mcp run) e usa o AncorMcpClient
+mcp = [
+    "fastmcp",
+]
 
 [project.urls]
 Homepage = "https://github.com/BrayanDevZN/AncorRag"

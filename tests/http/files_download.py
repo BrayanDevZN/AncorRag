@@ -1,6 +1,6 @@
 "Caso de uso: baixar um arquivo guardado"
 import requests
-from tests.common import run, show, fails, SAMPLE, SAMPLE_CSV, SAMPLE_MD, SAMPLE_TXT, URL, API_KEY
+from tests.common import run, show, fails, SAMPLE, SAMPLE_CSV, SAMPLE_MD, SAMPLE_TXT, HTTP_URL, API_KEY
 from tests.http.client import client
 
 #extensão -> (arquivo de exemplo, media type esperado na resposta)
@@ -66,7 +66,7 @@ def test_download_media_type():
 
         for query in ("", "?with_content=true"):
 
-            response = requests.get(f"{URL}/files/{name}{query}", headers=headers, timeout=30)
+            response = requests.get(f"{HTTP_URL}/files/{name}{query}", headers=headers, timeout=30)
 
             kind = response.headers["content-type"].split(";")[0]
 

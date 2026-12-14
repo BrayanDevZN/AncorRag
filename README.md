@@ -7,7 +7,8 @@
 <p align="center">
   API de RAG para documentos (PDF, Markdown, CSV e TXT): envie arquivos, o ancor divide em trechos, gera embeddings e guarda no Qdrant.<br>
   Depois é só perguntar: ele busca os trechos mais parecidos e um modelo de linguagem responde com base neles.<br>
-  Roda 100% local, sem serviço externo.
+  Roda 100% local, sem serviço externo.<br>
+  Sobe como <b>API HTTP</b> (FastAPI) ou como <b>servidor MCP</b> (FastMCP), com a mesma lógica nos dois.
 </p>
 
 <p align="center">
@@ -20,6 +21,7 @@
   <b>API</b><br>
   <img alt="Python" src="https://img.shields.io/badge/Python-3.12+-3776AB?style=for-the-badge&logo=python&logoColor=FFD43B">
   <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-0.143-009688?style=for-the-badge&logo=fastapi&logoColor=white">
+  <img alt="FastMCP" src="https://img.shields.io/badge/FastMCP-4.2-2F6FEB?style=for-the-badge">
   <img alt="Uvicorn" src="https://img.shields.io/badge/Uvicorn-0.54-2094F3?style=for-the-badge&logo=gunicorn&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/Pydantic-2.14-E92063?style=for-the-badge&logo=pydantic&logoColor=white">
   <img alt="Typer" src="https://img.shields.io/badge/Typer-0.29-2F9C95?style=for-the-badge&logo=typer&logoColor=white">
@@ -55,6 +57,8 @@
 
 ---
 
+**Neste README:** [Como funciona](#como-funciona) · [Instalação](#instalação) · [Início rápido](#início-rápido) · [Configuração](#configuração) · [Uso](#uso) (CLI, [API HTTP](#api-http), [servidor MCP](#servidor-mcp), [clientes Python](#clientes-python)) · [Estrutura](#estrutura) · [Testes](#testes) · [CI](#ci)
+
 ## Como funciona
 
 ```
@@ -78,9 +82,21 @@
 5. **Busca:** a pergunta vira vetor e o Qdrant devolve os trechos mais próximos (`limit` e `score` configuráveis), com filtro opcional por arquivo e página.
 6. **Reranking (opcional):** com `model.reranking` no yaml, um cross-encoder lê a pergunta junto de cada trecho, dá uma nota de relevância e reordena os trechos do mais para o menos relevante antes de enviá-los ao agente. Sem essa opção, a ordem é a da busca vetorial.
 7. **Cache:** antes de buscar, a API procura a mesma pergunta no cache em disco (`src/data/.cache`). Se achar, devolve a resposta guardada na hora, sem passar pelo Qdrant nem pelo agente. Se não achar, faz todo o caminho e guarda o resultado por `cache.expires` segundos.
-8. **Resposta:** o agente recebe os textos dos trechos e a pergunta e responde só com base neles. O comportamento dele está em [`src/agent/prompt.md`](src/agent/prompt.md). Sem `agent.base_url`, o modelo roda local com `transformers`; com `base_url`, usa qualquer servidor compatível com a API da OpenAI.
+8. **Resposta:** o agente recebe os textos dos trechos e a pergunta e responde só com base neles. O comportamento dele está em [`src/agent/prompt.md`](src/agent/prompt.md). Sem `agent.base_url`, o modelo roda local com `transformers`; com `base_url`, usa qualquer servidor compatível com a API da OpenAI. **O agente é opcional:** sem a seção `agent` no yaml, a consulta devolve só o `score` (sem o campo `response`), e quem chama monta a resposta, como faz o modelo de um cliente MCP.
 
-Toda requisição passa por um middleware que exige `Authorization: Bearer <api_key>` e aplica limite de requisições por IP e global (por minuto).
+Toda requisição HTTP (e toda chamada de tool no MCP) passa por um middleware que exige `Authorization: Bearer <api_key>` e aplica limite de requisições por IP e global (por minuto).
+
+### Uma lógica, dois servidores
+
+As regras ficam na camada de serviço (`src/service/`), que não conhece nem FastAPI nem MCP: cada método devolve um `dict` com o resultado, o `error` (se houver) e, quando faz sentido, um `status_code`. O servidor HTTP e o servidor MCP são só adaptadores finos em cima dela: o handler vira `HTTPException`, a tool vira `ToolError`.
+
+```
+ API HTTP (FastAPI) ──┐
+                      ├──► src/service ──► Qdrant · cache · embeddings · agente
+ Servidor MCP (FastMCP)┘
+```
+
+Qual dos dois sobe é escolhido na hora de rodar, com `ancor --server http run` ou `ancor --server mcp run`.
 
 ## Instalação
 
@@ -98,18 +114,24 @@ Para rodar o modelo do agente na própria máquina (sem `base_url` no yaml), ins
 pip install "ancor[local]"
 ```
 
+Para subir o servidor MCP (`ancor --server mcp run`), instale o extra `mcp`, que puxa o `fastmcp`. Quem só usa a API HTTP não precisa dele:
+
+```bash
+pip install "ancor[mcp]"
+```
+
 Para mexer no código:
 
 ```bash
 git clone https://github.com/BrayanDevZN/AncorRag.git
 cd AncorRag
 python -m venv .venv && source .venv/bin/activate
-pip install -e .
+pip install -e ".[mcp]"
 ```
 
 ## Início rápido
 
-**1. Suba um modelo para o agente.** O jeito mais simples é o [LM Studio](https://lmstudio.ai) (ou Ollama), que serve uma API compatível com a da OpenAI:
+**1. Suba um modelo para o agente** (opcional: sem agente a consulta devolve só o score). O jeito mais simples é o [LM Studio](https://lmstudio.ai) (ou Ollama), que serve uma API compatível com a da OpenAI:
 
 ```bash
 lms server start                          # LM Studio, porta 1234
@@ -127,10 +149,11 @@ config:
   api_key: minha-chave
 ```
 
-**3. Suba a API:**
+**3. Suba o servidor** (`http` ou `mcp`):
 
 ```bash
-ancor --server http -d run
+ancor --server http -d run     # API HTTP
+ancor --server mcp -d run      # servidor MCP (veja a seção "Servidor MCP")
 ```
 
 **4. Use pelo Python:**
@@ -183,7 +206,7 @@ model:
   embendings: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2   # embeddings
   reranking:                # vazio = sem reranking (ex.: cross-encoder/mmarco-mMiniLMv2-L12-H384-v1)
 
-agent:
+agent:                      # opcional: sem esta seção não há agente (a consulta devolve só o score)
   model_name: Qwen/Qwen2.5-3B-Instruct
   max_tokens: 400
   base_url:                 # vazio = modelo local
@@ -202,7 +225,7 @@ cache:
 
 ### Yaml mínimo
 
-Este já funciona: Qdrant em disco, embeddings e agente locais, tudo no padrão.
+Este já funciona: Qdrant em disco e embeddings locais, tudo no padrão, **sem agente** (a consulta devolve só o score). Para ligar o agente local, acrescente `agent: {}`; para usar um servidor de modelo, preencha `agent.base_url`.
 
 ```yaml
 database: {}
@@ -271,7 +294,7 @@ Com `reranking` ativo, as consultas de `/documents` e `/memory` passam a ordenar
 
 #### `agent`
 
-O modelo de linguagem que lê os trechos e responde. Há dois modos, escolhidos por `base_url`:
+O modelo de linguagem que lê os trechos e responde. **A seção inteira é opcional:** sem `agent` no yaml, o ancor não cria agente, e `/documents` e `/memory` devolvem só o `score`, sem o campo `response`. Quando a seção existe, há dois modos, escolhidos por `base_url`:
 
 **Modo local** (`base_url` vazio): o modelo de `model_name` é baixado do Hugging Face e roda na sua máquina com `transformers`. Não precisa de chave. O padrão é o `Qwen/Qwen2.5-3B-Instruct`.
 
@@ -308,19 +331,19 @@ O comportamento do agente (só responder com base nos trechos) está em [`src/ag
 
 #### `config` (obrigatório)
 
-O servidor HTTP.
+O servidor (HTTP ou MCP: os dois usam os mesmos campos).
 
 | Campo | Padrão | O que faz |
 |---|---|---|
-| `api_key` | **obrigatório** | Chave que os clientes mandam em `Authorization: Bearer <api_key>`. Aceita `"{NOME}"`. |
+| `api_key` | **obrigatório** | Chave que os clientes mandam em `Authorization: Bearer <api_key>`, no HTTP e no MCP. Aceita `"{NOME}"`. |
 | `host` | `0.0.0.0` | Interface de escuta. Use `127.0.0.1` para aceitar só conexões da própria máquina. |
-| `port` | `8000` | Porta. |
+| `port` | `8000` | Porta. O HTTP e o MCP usam a mesma, então rode um por vez por yaml (ou use outro yaml com outra porta). |
 | `rate_limit` | `100` | Requisições por minuto por IP. |
 | `global_rate_limit` | `10000` | Requisições por minuto somando todos os IPs. |
 
 #### `cache`
 
-Guarda as respostas das consultas em disco (`src/data/.cache`, com [DiskCache](https://grantjenks.com/docs/diskcache/)). Quando a mesma consulta chega de novo, a resposta sai do cache, sem recalcular embeddings nem chamar o agente.
+Guarda as respostas das consultas em disco (as tools do MCP usam o mesmo cache) (`src/data/.cache`, com [DiskCache](https://grantjenks.com/docs/diskcache/)). Quando a mesma consulta chega de novo, a resposta sai do cache, sem recalcular embeddings nem chamar o agente.
 
 | Campo | Padrão | O que faz |
 |---|---|---|
@@ -407,23 +430,25 @@ config:
 ### Linha de comando
 
 ```bash
-ancor --server http run              # usa ./rag.yaml
-ancor --server http -f outro.yaml run # yaml específico
-ancor --server http --env_file .env run # carrega variáveis de um .env
-ancor --server http -d run           # em segundo plano (sem arquivo de log)
+ancor --server http run                  # API HTTP, usa ./rag.yaml
+ancor --server mcp run                   # servidor MCP
+ancor --server http -f outro.yaml run    # yaml específico
+ancor --server http --env_file .env run  # carrega variáveis de um .env
+ancor --server mcp -d run                # em segundo plano (sem arquivo de log)
 ```
 
 | Flag | O que faz |
 |---|---|
+| `--server` | **Obrigatória.** Qual servidor subir: `http` (API FastAPI) ou `mcp` (servidor MCP). Vai antes do `run`. |
 | `-f`, `--file` | Caminho do yaml. Sem ela, usa `rag.yaml` na raiz. |
 | `--env_file` | Caminho do `.env`. Quando usada, substitui a lista `env_file` do yaml. |
 | `-d`, `--detach` | Sobe em segundo plano, espera o servidor responder e mostra a URL e o PID. Para parar: `kill <pid>`. |
 
-O `run` é obrigatório e vai por último. Ao iniciar, o servidor loga a URL, por exemplo `Server running at http://localhost:8000`.
+O `run` é obrigatório e vai por último, e o `--server` não pode faltar. Ao iniciar, o ancor mostra um banner com o logo, a versão, o tipo de servidor e o endereço, e o servidor loga a URL, por exemplo `Server running at http://localhost:8000`. Os logs das bibliotecas (httpx, sentence-transformers, huggingface...) ficam silenciados: só aparecem os do ancor e os erros.
 
-### API
+### API HTTP
 
-Todas as rotas pedem o header `Authorization: Bearer <api_key>`.
+Sobe com `ancor --server http run`. Todas as rotas pedem o header `Authorization: Bearer <api_key>`.
 
 | Método | Rota | Descrição |
 |---|---|---|
@@ -483,13 +508,65 @@ As rotas de `/embendings` usam o mesmo modelo de embeddings do `model` no yaml (
 
 **Tipos de arquivo.** O tipo vem da extensão do nome: `.pdf`, `.md`, `.csv` e `.txt`. O PDF guarda o número da página em cada trecho (dá para filtrar com `page=`); os outros guardam só `file_name` e `created_at`, então filtre pela pergunta com `file=`. Os arquivos de texto são lidos como UTF-8. No download (`GET /files/{file}`), o `Content-Type` acompanha a extensão: `application/pdf`, `text/markdown`, `text/csv` ou `text/plain`.
 
-Se a busca não achar nenhum trecho (por exemplo, `file` inexistente ou nada acima do `search.score`), a rota de pergunta responde `201` com o texto `"not found points"`, sem chamar o agente.
+Se a busca não achar nenhum trecho (por exemplo, `file` inexistente ou nada acima do `search.score`), a rota de pergunta responde `201` com o texto `"not found points"`, sem chamar o agente. Sem agente configurado, a resposta traz só `{"score": ...}`, sem o campo `response`.
 
 Toda resposta traz o header `X-Process-Time-Ms` com a latência no servidor, e cada requisição vira uma linha no log com método, rota, status, tempo e IP, por exemplo `GET /documents/ -> 200 in 2310 ms (from 127.0.0.1)`.
 
-### Cliente Python
+### Servidor MCP
 
-O pacote traz um cliente que já envia a api key em todas as chamadas. Importe com `import ancor`:
+Sobe com `ancor --server mcp run`, usando o mesmo yaml, a mesma `config.api_key` e as mesmas regras da API HTTP (é a mesma camada de serviço por baixo). O endpoint é `http://<host>:<porta>/mcp` (transporte HTTP). Cada chamada de tool precisa do header `Authorization: Bearer <api_key>` e passa pelo mesmo limite de requisições por IP e global.
+
+**Tools**
+
+| Grupo | Tool | O que faz |
+|---|---|---|
+| category | `add_category(categorys)` | Registra uma categoria (texto) ou uma lista. Registrar de novo o mesmo nome a substitui |
+| | `query_category(text)` | Classifica o texto: `{"category", "score"}`, ou `None` se nenhuma passar do score mínimo |
+| | `category_names()` | Lista o nome das categorias |
+| | `delete_category(category)` | Apaga uma categoria |
+| files | `upload_file(filename, content, is_base64=False)` | Guarda um arquivo bruto. Texto vai como está; PDF vai em base64 |
+| | `download_file(file)` | Lê um arquivo: `{"name", "media", "content", "is_base64"}` (PDF volta em base64) |
+| | `file_names()` | Lista os arquivos guardados |
+| | `delete_file(file)` | Apaga o arquivo e os trechos dele no banco |
+| documents | `add_document(filename, content, is_base64=False)` | Lê, divide e salva um arquivo no banco |
+| | `add_document_from_storage(filename)` | Salva no banco um arquivo que já está guardado |
+| | `query_document(question, file=None, page=None)` | Busca os trechos e, se houver agente, responde com base neles |
+| | `delete_document(filename)` | Apaga do banco os trechos de um arquivo |
+| memory | `add_memory(instance, content)` | Guarda um texto (ou lista) na memória da `instance` |
+| | `query_memory(question, instance=None)` | Pergunta à memória (sem `instance`, busca em todas) |
+| | `delete_memory(instance)` | Apaga a memória da `instance` |
+| embendings | `embendings(texts)` | Gera os vetores: `{texto: vetor}` |
+| | `similarity(text, check_text)` | Similaridade de cosseno entre dois textos |
+| | `reranking(question, chunks)` | Ordena trechos por relevância (requer `model.reranking`) |
+| health | `health()` | Verifica se o servidor está no ar |
+
+**Diferenças em relação à API HTTP**
+
+- **Erros:** viram erro da tool, com o código na mensagem quando existe: `404: invalid api key`, `402: expeted Authorization header`, `429: Exceded rate limit ...`, `405: <arquivo> not found`, `409: Invalid file`.
+- **Sem resultado:** `query_document` e `query_memory` devolvem o texto `"not found points"` (não há código 201).
+- **Latência:** não existe o header `X-Process-Time-Ms`; o tempo de cada tool vai só para o log (`TOOL nome -> 200 in 12 ms (from ip)`).
+- **Resposta do agente:** o modelo do cliente MCP já é o "agente", então é comum rodar sem a seção `agent` e receber só o `score`.
+
+**Conectando de um cliente MCP.** Aponte para `http://localhost:8000/mcp` e envie o header `Authorization: Bearer <api_key>`. Em Python, com o próprio `fastmcp`:
+
+```python
+from fastmcp import Client
+from fastmcp.client.transports import StreamableHttpTransport
+
+transport = StreamableHttpTransport("http://localhost:8000/mcp", headers={"Authorization": "Bearer minha-chave"})
+
+async with Client(transport) as client:
+    tools = await client.list_tools()
+    result = await client.call_tool("query_category", {"text": "o time venceu o campeonato"})
+```
+
+Ou pelo cliente do ancor, descrito a seguir.
+
+### Clientes Python
+
+O pacote traz dois clientes, um para cada servidor, que já enviam a api key em todas as chamadas. Os dois têm **os mesmos métodos**.
+
+**Cliente HTTP** (`AncorClient`), para a API HTTP. Importe com `import ancor`:
 
 ```python
 from ancor import AncorClient, ClientAncorError
@@ -552,6 +629,21 @@ client.delete("manual.pdf")                        # apaga o arquivo e os trecho
 | `download(file, with_content=False)` | Baixa um arquivo |
 | `delete(file)` | Apaga o arquivo e os trechos dele no banco |
 
+**Cliente MCP** (`AncorMcpClient`), para o servidor MCP. Importe de `ancor.mcp`, assim quem só usa a API HTTP não precisa do `fastmcp` instalado:
+
+```python
+from ancor.mcp import AncorMcpClient, ClientAncorError
+
+client = AncorMcpClient(url="http://localhost:8000", api_key="minha-chave")   # acrescenta /mcp se faltar
+
+client.health()
+client.add(path="manual.pdf")
+client.query("quanto custa o café expresso?", file="manual.pdf")
+client.reranking("quanto custa o café?", ["o expresso custa R$ 6", "a loja abre às 8h"])
+```
+
+Os métodos são os da tabela acima, mais o `reranking(question, chunks)`, que só existe aqui. Diferenças: as chamadas são síncronas e cada uma abre uma conexão nova (não use dentro de código que já roda num event loop); o upload sempre vai em base64; e os erros do servidor viram `ClientAncorError`, com o `status_code` extraído da mensagem (`404: ...`) quando existe.
+
 Os métodos já devolvem o JSON da resposta pronto (`dict`, `list` ou `str`); só o `download` devolve `bytes`. O `query` e o `query_memory` esperam até 300 s por padrão (`timeout=`). Erros de rede, de uso e respostas HTTP 4xx/5xx viram `ClientAncorError`, com o status em `error.status_code` quando veio da API:
 
 ```python
@@ -564,40 +656,63 @@ except ClientAncorError as error:
 ## Estrutura
 
 ```
-ancor/                # biblioteca pública: import ancor (AncorClient, ClientAncorError)
+ancor/                # biblioteca pública
+├── __init__.py       #   import ancor     -> AncorClient, ClientAncorError
+└── mcp.py            #   from ancor.mcp   -> AncorMcpClient
 src/
-├── main.py           # comando ancor
-├── server.py         # monta o FastAPI (objetos, rotas, middleware, uvicorn)
+├── main.py           # comando ancor (--server http|mcp)
+├── banner.py         # banner do logo na subida
+├── count.py          # rate limit por IP e global (usado pelos dois middlewares)
 ├── schema.py         # modelo do yaml, com os valores padrão
+├── logs.py           # logger do ancor (silencia o das bibliotecas)
 ├── config/           # leitura do yaml e do .env
 ├── database/         # Qdrant (conexão, inserção e busca) e cache em disco
 ├── agent/            # agente que responde (local ou API) e prompt.md
 ├── utils/            # leitura dos arquivos, chunks, embeddings e reranking
-├── midlleware/       # api key, rate limit e latência
-├── handles/          # rotas: /documents, /files, /memory, /category, /embendings, /health
-└── client/           # cliente Python (um arquivo por rota)
-tests/                # um arquivo por caso de uso + main.py
+├── service/          # as regras (category, files, documents, memory, embendings, health), sem FastAPI nem MCP
+├── http/             # servidor HTTP
+│   ├── app.py        #   monta o FastAPI (objetos, rotas, middleware, uvicorn)
+│   ├── lifespan.py   #   encerra o Qdrant ao parar
+│   ├── midlleware.py #   api key, rate limit e latência
+│   ├── handles/      #   rotas, um arquivo por grupo: chamam o serviço e levantam HTTPException
+│   └── client/       #   AncorClient (um arquivo por grupo de rotas)
+└── mcp/              # servidor MCP
+    ├── app.py        #   monta o FastMCP (middleware e tools)
+    ├── lifespan.py   #   cria uma vez os objetos (Qdrant, cache, utils, agente) que as tools usam
+    ├── midlleware.py #   api key, rate limit e log por tool
+    ├── tools/        #   tools, um arquivo por grupo: chamam o serviço e levantam ToolError
+    └── client/       #   AncorMcpClient (um arquivo por grupo de tools)
+tests/                # testes dos dois servidores
+├── http/             #   casos de uso que usam o AncorClient
+├── mcp/              #   os mesmos casos de uso com o AncorMcpClient
+├── common.py         #   cores, helpers e os arquivos sample.*
+└── main.py           #   roda a pasta escolhida: python -m tests.main http|mcp
 ```
+
+Para criar uma tool ou uma rota nova, a regra vai em `src/service/`, e o handler e a tool só chamam o serviço. Os arquivos de `handles/` e de `tools/` são descobertos sozinhos (`route.py`), então não precisa registrar nada.
 
 ## Testes
 
-Os testes chamam a API de verdade pelo cliente do próprio repositório (`src/client`), então não precisa instalar nem atualizar a lib publicada. O servidor precisa estar rodando em `http://127.0.0.1:8000` com a chave `dev-local-key` (a do `rag.yaml` de exemplo).
+Os testes chamam o servidor de verdade pelos clientes do próprio repositório (`src.http.client` e `src.mcp.client`), então não precisa instalar nem atualizar a lib publicada. Os testes de `http` chamam `http://127.0.0.1:8000` e os de `mcp` chamam `http://127.0.0.1:9000` (portas definidas em `tests/common.py`), os dois com a chave `dev-local-key` (a do `rag.yaml` de exemplo). Para o MCP, suba o servidor com um yaml em que `config.port` seja `9000`. Há uma pasta por servidor, com os mesmos casos de uso: `tests/http/` e `tests/mcp/`. Os testes de consulta (`documents_query`, `memory_query`...) esperam um agente configurado.
 
 ```bash
-ancor --server http -d run           # sobe o servidor em segundo plano
-python -m tests.main               # roda todos os arquivos de teste
-python -m tests.main health files  # só os arquivos cujo nome contém essas palavras
-python -m tests.main embend        # só os testes de embeddings e similaridade
+ancor --server http -d run         # sobe a API HTTP (ou: ancor --server mcp -d run)
+python -m tests.main http          # roda todos os testes de http
+python -m tests.main mcp           # roda todos os testes de mcp
+python -m tests.main http health files   # só os arquivos cujo nome contém essas palavras
+python -m tests.main mcp embend    # só os testes de embeddings e similaridade
 ```
 
-Os testes de `delete` rodam por último.
+O tipo (`http` ou `mcp`) é obrigatório e precisa ser o do servidor que está rodando. Como cada um usa a sua porta, os dois podem estar de pé ao mesmo tempo, mas o Qdrant em disco (`src/data/db`) só abre para um processo por vez, então use um `database.url` (servidor Qdrant) para rodar os dois juntos. Os testes de `delete` rodam por último.
 
-Cada arquivo de teste abre com um cabeçalho, como `TESTES DE CATEGORY`, e cada teste mostra `▶ nome_do_teste` antes de rodar e `ok` depois, para saber de qual seção é cada saída.
+Cada arquivo de teste abre com um cabeçalho, como `TESTES DE HTTP CATEGORY`, e cada teste mostra `▶ nome_do_teste` antes de rodar e `ok` depois, para saber de qual seção é cada saída.
 
-Os testes de categoria (`tests/category.py`) registram 4 categorias (esportes, culinária, tecnologia e saúde), fazem 5 consultas por categoria comparando com a categoria esperada, e apagam as categorias no final, mesmo se algo falhar. Eles precisam de um `search.score` baixo, por isso o `rag.yaml` e o `test.yaml` de exemplo usam `score: 0.2` (o padrão do schema, sem yaml, é `0.4`). Para rodar a suíte com o `test.yaml`, suba o servidor com `ancor --server http -f test.yaml run`.
+Os testes de categoria (`category.py`) registram 4 categorias (esportes, culinária, tecnologia e saúde), fazem 5 consultas por categoria comparando com a categoria esperada, e apagam as categorias no final, mesmo se algo falhar. Eles precisam de um `search.score` baixo, por isso o `rag.yaml` e o `test.yaml` de exemplo usam `score: 0.2` (o padrão do schema, sem yaml, é `0.4`). Para rodar a suíte com o `test.yaml`, suba o servidor com `ancor --server http -f test.yaml run`.
 
-Cada teste imprime a resposta retornada. Se algum falhar, o erro é levantado e a execução para. Os arquivos `tests/sample.pdf` (3 páginas), `sample.csv`, `sample.md` e `sample.txt` são fictícios e usados nos testes.
+Os testes do MCP são os mesmos do HTTP, com adaptação em três deles: o tipo do arquivo no download é conferido pelo campo `media` da tool (não pelo `Content-Type`), e os dois casos de campo faltando (`similarity` e `add_memory`) conferem a mensagem de validação da tool (não o `422`).
+
+Cada teste imprime a resposta retornada. Se algum falhar, o erro é levantado e a execução para. Os arquivos `tests/sample.pdf` (3 páginas), `sample.csv`, `sample.md` e `sample.txt` ficam na raiz de `tests/`, são fictícios e servem aos dois tipos.
 
 ## CI
 
-O workflow [`build.yaml`](.github/workflows/build.yaml) roda a cada push e pull request na `main`: instala as dependências e o pacote, sobe o servidor com `ancor --server http -d run` e executa `python -m tests.main`.
+O workflow [`build.yaml`](.github/workflows/build.yaml) roda a cada push e pull request nas branches `main`, `develop`, `develop-v2` e `develop-v3`: instala as dependências e o pacote, sobe os servidores com `ancor --server ... -d run` e executa `python -m tests.main mcp` e `python -m tests.main http`.

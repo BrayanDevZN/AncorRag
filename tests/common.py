@@ -4,7 +4,8 @@ import sys
 from pathlib import Path
 from src.exceptions import ClientAncorError
 
-URL = "http://127.0.0.1:8000"
+HTTP_URL = "http://127.0.0.1:8000"
+MCP_URL = "http://127.0.0.1:9000"
 API_KEY = "dev-local-key"
 SAMPLE = Path(__file__).resolve().parent / "sample.pdf"
 SAMPLE_CSV = Path(__file__).resolve().parent / "sample.csv"
