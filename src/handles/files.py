@@ -1,159 +1,76 @@
 "Rota pra salvar seus arquivos brutos"
 from fastapi import APIRouter, UploadFile, File, HTTPException, Request
 from fastapi.responses import FileResponse, Response
-from pathlib import Path 
-from src.logs import logger
-import io
-import os
+from src.service.files import FilesService
+
 router = APIRouter(prefix="/files", tags=["files"])
-BASE_DIR = Path(__file__).resolve().parent.parent / "data"
 
 @router.post("/")
-async def upload(file: UploadFile = File(...)):
+async def upload(request:Request, file: UploadFile = File(...)):
 
+    service = FilesService(request.app.state.docs)
 
-    try:
+    data = await file.read()
+    result = service.upload(file.filename, data)
 
-        EXTENSIONS = [".pdf", ".csv", ".md", ".txt"]
-
-        is_valid = False 
-        for ext in EXTENSIONS:
-            if str(file.filename).endswith(ext):
-                is_valid = True 
-                break 
-
-        if not is_valid:
-            raise HTTPException(
-                status_code=409,
-                detail="Invalid file"
-            )
-
-        logger.info(f"Uploading file {file.filename}...")
-
-
-        path = BASE_DIR / file.filename
-        data = await file.read()
-        path.write_bytes(data)
-
-        logger.success(f"Uploaded file {file.filename} successfully")
-        return {"status": True}
-
-    except Exception as error:
-        logger.error(f"upload: {error}")
+    if result["error"] is not None:
         raise HTTPException(
-            status_code=501,
-            detail=str(error)
+            status_code=result["status_code"],
+            detail=str(result["error"])
         )
+
+    return {"status": result["status"]}
 
 # pega os nomes dos arquivos
 @router.get("/names")
-async def names() -> list[str]:
+async def names(request:Request) -> list[str]:
 
-    try:
-        return sorted(p.name for p in BASE_DIR.iterdir() if p.is_file())
+    service = FilesService(request.app.state.docs)
 
-    except Exception as error:
-        logger.error(f"names: {error}")
+    result = service.names()
+
+    if result["error"] is not None:
         raise HTTPException(
-            status_code=501,
-            detail=str(error)
+            status_code=result["status_code"],
+            detail=str(result["error"])
         )
+
+    return result["content"]
 
 #Le o arqivo
 @router.get("/{file}")
-async def download(file:str, with_content:str|None=None):
+async def download(file:str, request:Request, with_content:str|None=None):
 
-    try:
+    service = FilesService(request.app.state.docs)
 
-        path = BASE_DIR / file
+    result = service.download(file, with_content is not None)
 
-        if not os.path.exists(path):
-
-            raise HTTPException(
-                status_code=405,
-                detail=f"{file} not found"
-            )
-
-        logger.info(f"Reading {file}...")
-
-        medias = {
-            ".pdf": "application/pdf",
-            ".csv": "text/csv",
-            ".md": "text/markdown",
-            ".txt": "text/plain"
-        }
-        media = ""
-
-      
-        for ext in medias.keys():
-
-            if ext in file:
-                media = medias[ext]
-
-        
-
-        
-
-        if with_content is not None:
-
-            response = Response(content=path.read_bytes(), media_type=media)
-
-        else:
-
-            response = FileResponse(path, media_type=media, filename=path.name)
-
-        logger.success(f"Readed file {file}")
-
-        return response
-    except Exception as error:
-        logger.error(f"download: {error}")
+    if result["error"] is not None:
         raise HTTPException(
-            status_code=501, 
-            detail=str(error)
+            status_code=result["status_code"],
+            detail=str(result["error"])
         )
+
+    content = result["content"]
+
+    if with_content is not None:
+
+        return Response(content=content["data"], media_type=content["media"])
+
+    return FileResponse(content["path"], media_type=content["media"], filename=content["path"].name)
 
 #Deleta o documento
 @router.delete("/{file}")
 async def drop(file:str, request:Request):
 
-    try:
+    service = FilesService(request.app.state.docs)
 
-        logger.info(f"droping {file}...")
+    result = service.drop(file)
 
-        path = BASE_DIR / file 
-
-        if not os.path.exists(path):
-            raise HTTPException(
-                status_code=405,
-                detail=f"{file} not found"
-            )
-
-        os.remove(path)
-
-        instance_db = request.app.state.docs
-        instance_db.delete(key="file_name", value=file)
-
-        logger.success(f"droped {file}")
-
-        return {"status": True}
-
-    except Exception as error:
-        logger.error(f"drop: {error}")
-
+    if result["error"] is not None:
         raise HTTPException(
-            status_code=501,
-            detail=str(error)
+            status_code=result["status_code"],
+            detail=str(result["error"])
         )
 
-
-
-            
-
-        
-
-        
-
-        
-
-
-
+    return {"status": result["status"]}
