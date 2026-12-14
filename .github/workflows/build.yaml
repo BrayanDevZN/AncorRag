@@ -5,11 +5,13 @@ on:
             - main
             - develop
             - develop-v2
+            - develop-v3
     push:
         branches:
             - main
             - develop
             - develop-v2
+            - develop-v3
 
 
 jobs:
