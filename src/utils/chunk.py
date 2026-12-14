@@ -2,7 +2,7 @@
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 import io
 from pypdf import PdfReader
-from src.logs import logger
+from src.logs.logs import logger
 from datetime import datetime, timezone
 class Chunker:
 

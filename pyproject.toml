@@ -19,11 +19,10 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 
-# pip install ancor -> instala o servidor, o cliente (src.client) e o cli (comando ancor)
+# pip install ancor -> instala o servidor, o cliente (src.http.client) e o cli (comando ancor)
 # O agente por API (base_url no yaml: LM Studio, Ollama, OpenAI...) já vem incluído.
 dependencies = [
     "requests",
-    "WatchGuardian",
     "fastapi",
     "uvicorn",
     "typer",
@@ -46,6 +45,10 @@ local = [
     "transformers",
     "torch",
 ]
+# pip install "ancor[mcp]" -> sobe o servidor MCP (ancor --server mcp run) e usa o AncorMcpClient
+mcp = [
+    "fastmcp",
+]
 
 [project.urls]
 Homepage = "https://github.com/BrayanDevZN/AncorRag"
@@ -53,7 +56,7 @@ Repository = "https://github.com/BrayanDevZN/AncorRag"
 Issues = "https://github.com/BrayanDevZN/AncorRag/issues"
 
 [project.scripts]
-ancor = "src.cli:app"
+ancor = "src.main:app"
 
 [tool.setuptools.packages.find]
 include = ["src*", "ancor*"]

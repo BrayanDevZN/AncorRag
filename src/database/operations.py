@@ -1,6 +1,6 @@
 from qdrant_client import QdrantClient
 from qdrant_client.models import PointStruct, Filter,  MatchValue, FieldCondition, FilterSelector
-from src.logs import logger
+from src.logs.logs import logger
 from src.exceptions import DatabaseError
 import uuid
 from typing import Literal

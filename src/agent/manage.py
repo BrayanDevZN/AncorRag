@@ -1,5 +1,5 @@
 "Decide qual vai usar"
-from src.logs import logger 
+from src.logs.logs import logger 
 from .api import ApiModel
 from .local import LocalModel 
 from .file import PROMPT

@@ -1,18 +1,16 @@
-"Itens compartilhados pelos testes (servidor local rodando: ancor run)"
+"Itens compartilhados pelos testes (o client de cada tipo fica em tests/http/client.py e tests/mcp/client.py)"
 import json
 import sys
 from pathlib import Path
-from src.client.manage import AncorClient
 from src.exceptions import ClientAncorError
 
-URL = "http://127.0.0.1:8000"
+HTTP_URL = "http://127.0.0.1:8000"
+MCP_URL = "http://127.0.0.1:9000"
 API_KEY = "dev-local-key"
 SAMPLE = Path(__file__).resolve().parent / "sample.pdf"
 SAMPLE_CSV = Path(__file__).resolve().parent / "sample.csv"
 SAMPLE_MD = Path(__file__).resolve().parent / "sample.md"
 SAMPLE_TXT = Path(__file__).resolve().parent / "sample.txt"
-
-client = AncorClient(url=URL, api_key=API_KEY)
 
 
 #Cores do terminal (somem se a saída não for um terminal)
@@ -36,7 +34,7 @@ def run(*tests) -> None:
         #Rodando direto (python -m tests.nome) o módulo vira __main__, então pega o nome pelo spec
         spec = tests[0].__globals__.get("__spec__")
         module = spec.name if spec else tests[0].__module__
-        banner(module.removeprefix("tests."))
+        banner(module.rsplit(".", 1)[-1])
 
     for test in tests:
         print(f"\n{BOLD}▶ {test.__name__}{RESET}")

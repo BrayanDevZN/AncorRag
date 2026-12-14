@@ -1,5 +1,5 @@
 "Cria o client"
-from src.logs import logger 
+from src.logs.logs import logger 
 from qdrant_client import QdrantClient
 from qdrant_client.models import VectorParams, Distance
 from src.exceptions import ClientConnectError

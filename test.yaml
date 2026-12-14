@@ -1,5 +1,5 @@
 # Configuração para rodar os testes localmente com o LM Studio (sem api key).
-# Uso: ancor -f test.yaml run   (depois: python -m tests.main)
+# Uso: ancor --server http -f test.yaml run   (depois: python -m tests.main)
 #
 # No LM Studio: carregue um modelo e ligue o servidor local (aba Developer > Start Server).
 # Ele escuta em http://localhost:1234/v1 por padrão.
