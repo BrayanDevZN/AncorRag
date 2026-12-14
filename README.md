@@ -51,7 +51,6 @@
   <img alt="Requests" src="https://img.shields.io/badge/Requests-2.34-2B7BB9?style=for-the-badge&logo=python&logoColor=white">
   <img alt="PyYAML" src="https://img.shields.io/badge/PyYAML-6.0-CB171E?style=for-the-badge&logo=yaml&logoColor=white">
   <img alt="python-dotenv" src="https://img.shields.io/badge/python--dotenv-1.2-ECD53F?style=for-the-badge&logo=dotenv&logoColor=black">
-  <img alt="WatchGuardian" src="https://img.shields.io/badge/WatchGuardian-0.2-6E56CF?style=for-the-badge">
   <img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white">
 </p>
 
