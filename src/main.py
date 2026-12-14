@@ -14,6 +14,7 @@ from pydantic import ValidationError
 
 from src.config.settings import Settings, DEFAULT_PATH
 from src.logs import logger
+from src.banner import show_banner
 from src.http.app import Aplication
 
 START_TIMEOUT = 120
@@ -127,6 +128,9 @@ def run(ctx: typer.Context) -> None:
     env_file = ctx.obj["env_file"]
 
     settings = load_settings(file=file, env_file=env_file)
+
+    config = settings.schema.config
+    show_banner(server=server.value, host=config.host, port=config.port)
 
     logger.info(f"Using config {settings.path}")
 

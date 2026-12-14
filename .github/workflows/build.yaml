@@ -40,8 +40,8 @@ jobs:
                ancor --server http -d run
                ancor --server mcp -d run
             
-            - name: wait 10 seconds
-              run: sleep 10
+            - name: wait 18 seconds
+              run: sleep 18
             
             - name: execute tests
               run: |
