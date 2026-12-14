@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 import src.database.module as db
-from src.logs import logger
+from src.logs.logs import logger
 from contextlib import asynccontextmanager
 
 

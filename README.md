@@ -434,7 +434,7 @@ ancor --server http run                  # API HTTP, usa ./rag.yaml
 ancor --server mcp run                   # servidor MCP
 ancor --server http -f outro.yaml run    # yaml específico
 ancor --server http --env_file .env run  # carrega variáveis de um .env
-ancor --server mcp -d run                # em segundo plano (sem arquivo de log)
+ancor --server mcp -d run                # em segundo plano (logs em src/data/app.log)
 ```
 
 | Flag | O que faz |
@@ -442,9 +442,9 @@ ancor --server mcp -d run                # em segundo plano (sem arquivo de log)
 | `--server` | **Obrigatória.** Qual servidor subir: `http` (API FastAPI) ou `mcp` (servidor MCP). Vai antes do `run`. |
 | `-f`, `--file` | Caminho do yaml. Sem ela, usa `rag.yaml` na raiz. |
 | `--env_file` | Caminho do `.env`. Quando usada, substitui a lista `env_file` do yaml. |
-| `-d`, `--detach` | Sobe em segundo plano, espera o servidor responder e mostra a URL e o PID. Para parar: `kill <pid>`. |
+| `-d`, `--detach` | Sobe em segundo plano (os logs continuam indo para `src/data/app.log`), espera o servidor responder e mostra a URL e o PID. Para parar: `kill <pid>`. |
 
-O `run` é obrigatório e vai por último, e o `--server` não pode faltar. Ao iniciar, o ancor mostra um banner com o logo, a versão, o tipo de servidor e o endereço, e o servidor loga a URL, por exemplo `Server running at http://localhost:8000`. Os logs das bibliotecas (httpx, sentence-transformers, huggingface...) ficam silenciados: só aparecem os do ancor e os erros.
+O `run` é obrigatório e vai por último, e o `--server` não pode faltar. Ao iniciar, o ancor mostra um banner com o logo, a versão, o tipo de servidor e o endereço, e o servidor loga a URL, por exemplo `Server running at http://localhost:8000`. Os logs das bibliotecas (httpx, sentence-transformers, huggingface...) ficam silenciados: só aparecem os do ancor e os erros. Todo log também é gravado, sem cores, em `src/data/app.log`, por uma thread de fundo (não atrasa as requisições). Ao passar de 5 MB, o arquivo vira `app.log.1` e começa outro.
 
 ### API HTTP
 
@@ -664,7 +664,9 @@ src/
 ├── banner.py         # banner do logo na subida
 ├── count.py          # rate limit por IP e global (usado pelos dois middlewares)
 ├── schema.py         # modelo do yaml, com os valores padrão
-├── logs.py           # logger do ancor (silencia o das bibliotecas)
+├── logs/             # logger próprio do ancor, sem dependência externa
+│   ├── color.py      #   cores do terminal (cada método pinta uma string)
+│   └── logs.py       #   Logger: um método por nível, mostra arquivo, linha e função
 ├── config/           # leitura do yaml e do .env
 ├── database/         # Qdrant (conexão, inserção e busca) e cache em disco
 ├── agent/            # agente que responde (local ou API) e prompt.md

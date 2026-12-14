@@ -2,7 +2,7 @@
 from fastmcp import FastMCP
 from .midlleware import Midlleware
 from .tools.route import get_tools
-from src.logs import logger 
+from src.logs.logs import logger 
 from .lifespan import lifespan, set_schema
 from src.schema import SchemaYaml
 

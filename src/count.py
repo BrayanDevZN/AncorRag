@@ -1,5 +1,5 @@
 "Confere o rate limit e global rate limit"
-from src.logs import logger 
+from src.logs.logs import logger 
 import threading
 from datetime import datetime, timezone, timedelta
 class CountThread:

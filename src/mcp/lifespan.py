@@ -4,7 +4,7 @@ from fastmcp import FastMCP
 from src.agent.manage import AgentControl
 from src.utils.manage import ManageUtils
 from src.schema import SchemaYaml
-from src.logs import logger
+from src.logs.logs import logger
 import src.database.module as db
 
 state:dict = {"schema": None, "objects": None, "users": 0}

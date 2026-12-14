@@ -5,7 +5,7 @@ from .handles.route import get_handles
 from src.agent.manage import AgentControl
 from src.utils.manage import ManageUtils
 from ..schema import SchemaYaml
-from ..logs import logger
+from src.logs.logs import logger
 import uvicorn 
 import src.database.module as db
 from .lifespan import lifespan

@@ -1,5 +1,5 @@
 "salva cache"
-from src.logs import logger 
+from src.logs.logs import logger 
 from diskcache import Cache
 from pathlib import Path
 from typing import Any

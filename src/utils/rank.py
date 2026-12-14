@@ -1,7 +1,7 @@
 "Cria o ranking das chunks"
 from sentence_transformers import CrossEncoder
 from src.exceptions import ReRankingError
-from src.logs import logger
+from src.logs.logs import logger
 class Ranking:
 
     def __init__(self, model:str)-> None:

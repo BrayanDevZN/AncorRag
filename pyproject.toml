@@ -23,7 +23,6 @@ classifiers = [
 # O agente por API (base_url no yaml: LM Studio, Ollama, OpenAI...) já vem incluído.
 dependencies = [
     "requests",
-    "WatchGuardian",
     "fastapi",
     "uvicorn",
     "typer",

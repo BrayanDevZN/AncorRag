@@ -1,7 +1,7 @@
 "Serve pra criar as collections"
 from qdrant_client import QdrantClient
 from qdrant_client.models import VectorParams, Distance
-from src.logs import logger
+from src.logs.logs import logger
 
 
 class Collection:

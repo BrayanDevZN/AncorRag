@@ -1,6 +1,6 @@
 from src.utils.manage import ManageUtils
 from src.database.module import CacheDb
-from src.logs import logger
+from src.logs.logs import logger
 
 
 class EmbendingsService:

@@ -13,7 +13,7 @@ import typer
 from pydantic import ValidationError
 
 from src.config.settings import Settings, DEFAULT_PATH
-from src.logs import logger
+from src.logs.logs import logger
 from src.banner import show_banner
 from src.http.app import Aplication
 
@@ -41,7 +41,7 @@ def options(
     env_file: Annotated[str | None, typer.Option(
         "--env_file", help="Caminho do arquivo .env.")] = None,
     detach: Annotated[bool, typer.Option(
-        "-d", "--detach", help="Roda em segundo plano (sem arquivo de log).")] = False,
+        "-d", "--detach", help="Roda em segundo plano (os logs vão para src/data/app.log).")] = False,
 ) -> None:
 
     ctx.obj = {"server": server, "file": file, "env_file": env_file, "detach": detach}

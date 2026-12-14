@@ -4,7 +4,7 @@ import requests
 from typing import Any
 from urllib.parse import quote
 from src.exceptions import ClientAncorError
-from src.logs import logger
+from src.logs.logs import logger
 import time
 import mimetypes
 from pathlib import Path

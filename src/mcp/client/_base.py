@@ -9,7 +9,7 @@ from fastmcp import Client
 from fastmcp.client.transports import StreamableHttpTransport
 from fastmcp.exceptions import ToolError
 from src.exceptions import ClientAncorError
-from src.logs import logger
+from src.logs.logs import logger
 
 
 class Base:

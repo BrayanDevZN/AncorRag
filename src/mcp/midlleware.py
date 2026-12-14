@@ -3,7 +3,7 @@ from ..count import CountThread
 from fastmcp.exceptions import ToolError
 from fastmcp.server.middleware import Middleware, MiddlewareContext
 from fastmcp.server.dependencies import get_http_request, get_http_headers
-from src.logs import logger
+from src.logs.logs import logger
 import time
 
 class Midlleware(Middleware):

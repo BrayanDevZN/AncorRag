@@ -3,7 +3,7 @@ from ..count import CountThread
 from starlette.middleware.base import BaseHTTPMiddleware
 from fastapi import Request
 from fastapi.responses import JSONResponse
-from src.logs import logger
+from src.logs.logs import logger
 import time
 
 class Midlleware(BaseHTTPMiddleware):

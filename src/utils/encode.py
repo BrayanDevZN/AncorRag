@@ -1,5 +1,5 @@
 "Encoda"
-from src.logs import logger 
+from src.logs.logs import logger 
 from sentence_transformers import SentenceTransformer
 from sentence_transformers import util
 from src.exceptions import EncodeError

@@ -1,6 +1,6 @@
 from pathlib import Path
 from src.database.module import QdrantOperation
-from src.logs import logger
+from src.logs.logs import logger
 import os
 
 BASE_DIR = Path(__file__).resolve().parent.parent / "data"
