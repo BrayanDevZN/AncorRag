@@ -13,7 +13,7 @@ from pydantic import ValidationError
 
 from src.config.settings import Settings, DEFAULT_PATH
 from src.logs import logger
-from src.server import Aplication
+from src.http.app import Aplication
 
 START_TIMEOUT = 120
 

@@ -11,7 +11,7 @@ class Memory(Base):
         return self._send(method="POST", path="memory/{instance}", params={"instance": instance}, body=content)
 
     #Pergunta à memória (sem instance, busca em todas)
-    #Devolve {"response": texto, "score": float}, ou "not found points" se nada passar do score mínimo
+    #Devolve {"response": texto, "score": float} ("response" só vem se o agent estiver configurado), ou "not found points" se nada passar do score mínimo
     #(a geração do modelo local pode demorar, por isso o timeout maior)
     def query_memory(self, question:str, instance:str|None=None, timeout:int=300) -> Any:
 

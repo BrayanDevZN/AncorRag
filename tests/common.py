@@ -2,7 +2,7 @@
 import json
 import sys
 from pathlib import Path
-from src.client.manage import AncorClient
+from src.http.client.manage import AncorClient
 from src.exceptions import ClientAncorError
 
 URL = "http://127.0.0.1:8000"

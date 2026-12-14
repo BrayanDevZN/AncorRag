@@ -1,5 +1,5 @@
 "cria a classe de midlleware"
-from .count import CountThread
+from ..count import CountThread
 from starlette.middleware.base import BaseHTTPMiddleware
 from fastapi import Request
 from fastapi.responses import JSONResponse

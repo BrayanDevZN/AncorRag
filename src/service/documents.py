@@ -10,7 +10,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent / "data"
 
 class DocumentsService:
 
-    def __init__(self, instance_operation:QdrantOperation, instance_cache:CacheDb, instance_utils:ManageUtils, instance_agent:AgentControl)->None:
+    def __init__(self, instance_operation:QdrantOperation, instance_cache:CacheDb, instance_utils:ManageUtils, instance_agent:AgentControl|None)->None:
 
         self.op = instance_operation
         self.cache = instance_cache
@@ -154,13 +154,14 @@ class DocumentsService:
                     payload = [pl[0] for pl in payload]
 
                 scores = [q.score for q in query.points]
-                response_format = f"Query result: {payload} | question: {question}"
-                response = self.agent.response(response_format)
 
                 content = {
-                    "response": response,
                     "score": sum(scores) / len(scores)
                 }
+
+                if self.agent is not None:
+                    response_format = f"Query result: {payload} | question: {question}"
+                    content["response"] = self.agent.response(response_format)
 
                 self.cache.set(key=name, value=content)
 

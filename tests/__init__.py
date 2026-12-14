@@ -1,1 +1,1 @@
-"Os testes usam o cliente do próprio repositório (src.client), sem precisar instalar a lib publicada"
+"Os testes usam o cliente do próprio repositório (src.http.client), sem precisar instalar a lib publicada"

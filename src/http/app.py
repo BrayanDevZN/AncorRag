@@ -1,11 +1,11 @@
 "Inicia a aplicação"
 from fastapi import FastAPI
-from src.midlleware.midlle import Midlleware
-from src.handles.route import get_handles
+from .midlleware import Midlleware
+from .handles.route import get_handles
 from src.agent.manage import AgentControl
 from src.utils.manage import ManageUtils
-from .schema import SchemaYaml
-from .logs import logger
+from ..schema import SchemaYaml
+from ..logs import logger
 import uvicorn 
 import src.database.module as db
 from .lifespan import lifespan
@@ -47,7 +47,7 @@ class Aplication:
                                      reranking_model=self.schema.model.reranking)
 
         instance_agent = AgentControl(model_name=self.schema.agent.model_name, max_tokens=self.schema.agent.max_tokens,
-                                      base_url=self.schema.agent.base_url, api_key=self.schema.agent.agent_api_key)
+                                      base_url=self.schema.agent.base_url, api_key=self.schema.agent.agent_api_key) if self.schema.agent is not None else None
 
         instance_cache = db.CacheDb(expires=self.schema.cache.expires)
 

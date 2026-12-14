@@ -19,7 +19,7 @@ class Documents(Base):
         return self._send(method="POST", path="documents/file/{filename}", params={"filename": filename})
 
     #Pergunta aos documentos: busca os trechos e o agente responde com base neles
-    #Devolve {"response": texto, "score": float}, ou "not found points" se não achar trechos
+    #Devolve {"response": texto, "score": float} ("response" só vem se o agent estiver configurado), ou "not found points" se não achar trechos
     #(a geração do modelo local pode demorar, por isso o timeout maior)
     def query(self, question:str, file:str|None=None, page:int|None=None,
               timeout:int=300) -> Any:

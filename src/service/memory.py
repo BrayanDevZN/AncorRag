@@ -6,7 +6,7 @@ from src.logs import logger
 
 class MemoryService:
 
-    def __init__(self, instance_operation:QdrantOperation, instance_cache:CacheDb, instance_utils:ManageUtils, instance_agent:AgentControl)->None:
+    def __init__(self, instance_operation:QdrantOperation, instance_cache:CacheDb, instance_utils:ManageUtils, instance_agent:AgentControl|None)->None:
 
         self.op = instance_operation
         self.cache = instance_cache
@@ -81,13 +81,14 @@ class MemoryService:
                     payload = self.utils.rank(question=question, chunks=payload)
                     payload = [pl[0] for pl in payload]
 
-                response = self.agent.response(input=f"Query result: {payload} | question: {question}")
                 scores = [q.score for q in query_result.points]
 
                 content = {
-                    "response": response,
                     "score": sum(scores) / len(scores)
                 }
+
+                if self.agent is not None:
+                    content["response"] = self.agent.response(input=f"Query result: {payload} | question: {question}")
 
                 self.cache.set(key=name, value=content)
 

@@ -106,7 +106,7 @@ class SchemaYaml(BaseModel):
     search: Search = Field(default_factory=Search)
     config: Config
     model: Model = Field(default_factory=Model)
-    agent: Agent = Field(default_factory=Agent)
+    agent: Agent = Field(default=None)
     cache: Cache = Field(default_factory=Cache)
 
     #Aceita "env_file: .env" ou uma lista de arquivos
