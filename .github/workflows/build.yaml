@@ -35,13 +35,17 @@ jobs:
               run: pip install .
               
 
-            - name: create local server
-              run: ancor -d run
+            - name: create local server 
+              run: |  
+               ancor --server http -d run
+               ancor --server mcp -d run
             
             - name: wait 10 seconds
               run: sleep 10
             
             - name: execute tests
-              run: python -m tests.main
+              run: |
+                 python -m tests.main mcp
+                 python -m tests.main http
             
               

@@ -130,7 +130,7 @@ config:
 **3. Suba a API:**
 
 ```bash
-ancor -d run
+ancor --server http -d run
 ```
 
 **4. Use pelo Python:**
@@ -407,10 +407,10 @@ config:
 ### Linha de comando
 
 ```bash
-ancor run                          # usa ./rag.yaml
-ancor -f outro.yaml run            # yaml específico
-ancor --env_file .env run          # carrega variáveis de um .env
-ancor -d run                       # em segundo plano (sem arquivo de log)
+ancor --server http run              # usa ./rag.yaml
+ancor --server http -f outro.yaml run # yaml específico
+ancor --server http --env_file .env run # carrega variáveis de um .env
+ancor --server http -d run           # em segundo plano (sem arquivo de log)
 ```
 
 | Flag | O que faz |
@@ -566,7 +566,7 @@ except ClientAncorError as error:
 ```
 ancor/                # biblioteca pública: import ancor (AncorClient, ClientAncorError)
 src/
-├── cli.py            # comando ancor
+├── main.py           # comando ancor
 ├── server.py         # monta o FastAPI (objetos, rotas, middleware, uvicorn)
 ├── schema.py         # modelo do yaml, com os valores padrão
 ├── config/           # leitura do yaml e do .env
@@ -584,7 +584,7 @@ tests/                # um arquivo por caso de uso + main.py
 Os testes chamam a API de verdade pelo cliente do próprio repositório (`src/client`), então não precisa instalar nem atualizar a lib publicada. O servidor precisa estar rodando em `http://127.0.0.1:8000` com a chave `dev-local-key` (a do `rag.yaml` de exemplo).
 
 ```bash
-ancor -d run                       # sobe o servidor em segundo plano
+ancor --server http -d run           # sobe o servidor em segundo plano
 python -m tests.main               # roda todos os arquivos de teste
 python -m tests.main health files  # só os arquivos cujo nome contém essas palavras
 python -m tests.main embend        # só os testes de embeddings e similaridade
@@ -594,10 +594,10 @@ Os testes de `delete` rodam por último.
 
 Cada arquivo de teste abre com um cabeçalho, como `TESTES DE CATEGORY`, e cada teste mostra `▶ nome_do_teste` antes de rodar e `ok` depois, para saber de qual seção é cada saída.
 
-Os testes de categoria (`tests/category.py`) registram 4 categorias (esportes, culinária, tecnologia e saúde), fazem 5 consultas por categoria comparando com a categoria esperada, e apagam as categorias no final, mesmo se algo falhar. Eles precisam de um `search.score` baixo, por isso o `rag.yaml` e o `test.yaml` de exemplo usam `score: 0.2` (o padrão do schema, sem yaml, é `0.4`). Para rodar a suíte com o `test.yaml`, suba o servidor com `ancor -f test.yaml run`.
+Os testes de categoria (`tests/category.py`) registram 4 categorias (esportes, culinária, tecnologia e saúde), fazem 5 consultas por categoria comparando com a categoria esperada, e apagam as categorias no final, mesmo se algo falhar. Eles precisam de um `search.score` baixo, por isso o `rag.yaml` e o `test.yaml` de exemplo usam `score: 0.2` (o padrão do schema, sem yaml, é `0.4`). Para rodar a suíte com o `test.yaml`, suba o servidor com `ancor --server http -f test.yaml run`.
 
 Cada teste imprime a resposta retornada. Se algum falhar, o erro é levantado e a execução para. Os arquivos `tests/sample.pdf` (3 páginas), `sample.csv`, `sample.md` e `sample.txt` são fictícios e usados nos testes.
 
 ## CI
 
-O workflow [`build.yaml`](.github/workflows/build.yaml) roda a cada push e pull request na `main`: instala as dependências e o pacote, sobe o servidor com `ancor -d run` e executa `python -m tests.main`.
+O workflow [`build.yaml`](.github/workflows/build.yaml) roda a cada push e pull request na `main`: instala as dependências e o pacote, sobe o servidor com `ancor --server http -d run` e executa `python -m tests.main`.

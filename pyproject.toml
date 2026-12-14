@@ -53,7 +53,7 @@ Repository = "https://github.com/BrayanDevZN/AncorRag"
 Issues = "https://github.com/BrayanDevZN/AncorRag/issues"
 
 [project.scripts]
-ancor = "src.cli:app"
+ancor = "src.main:app"
 
 [tool.setuptools.packages.find]
 include = ["src*", "ancor*"]
