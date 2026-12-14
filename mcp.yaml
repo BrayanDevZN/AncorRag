@@ -1,0 +1,40 @@
+# Configuração local do ancorrag.
+# Sem `url` no database, o Qdrant roda em disco (src/data/db), sem servidor externo.
+# Sem `base_url` no agent, o modelo roda local (transformers).
+
+database:
+  docs:
+    name: docs
+    size: 384
+  memory:
+    name: memory
+    size: 384
+  category:
+    name: category
+    size: 384
+
+chunking:
+  size: 400
+  overlap: 60
+
+search:
+  limit: 3
+  score: 0.2
+  field: and
+
+model:
+  embendings: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2   # embeddings
+  reranking: cross-encoder/mmarco-mMiniLMv2-L12-H384-v1                   
+agent:
+  model_name: Qwen/Qwen2.5-3B-Instruct   # baixado do Hugging Face e rodado local
+  max_tokens: 400
+
+config:
+  api_key: dev-local-key   # use no header: Authorization: Bearer dev-local-key
+  host: 127.0.0.1
+  port: 9000
+  rate_limit: 1000
+  global_rate_limit: 10000
+
+cache:
+  expires: 60   # segundos que cada resposta fica no cache (src/data/.cache)

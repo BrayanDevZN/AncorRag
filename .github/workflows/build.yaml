@@ -37,8 +37,8 @@ jobs:
 
             - name: create local server 
               run: |  
-               ancor --port 8000 --server http -d run
-               ancor --port 9000 --server mcp -d run
+               ancor  --server http -d run
+               ancor -f mcp.yaml --server mcp -d run
             
             - name: wait 18 seconds
               run: sleep 18
